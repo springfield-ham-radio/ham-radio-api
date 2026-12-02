@@ -90,6 +90,53 @@ describe("RadioMemoryMapFieldUi.sectionOrder", () => {
   });
 });
 
+describe("RadioMemoryMapFieldUi.display scale", () => {
+  it("should accept scale, unit, and step on ui", () => {
+    const field = fieldUi({
+      group: "channel",
+      label: "Split offset",
+      widget: "integer",
+      scale: 1_000_000,
+      unit: "MHz",
+      step: 0.1,
+    });
+
+    expect(field.ui?.scale).toBe(1_000_000);
+    expect(field.ui?.unit).toBe("MHz");
+    expect(field.ui?.step).toBe(0.1);
+  });
+
+  it("should allow ui without display scaling", () => {
+    const field = fieldUi({
+      group: "settings",
+      label: "Squelch",
+      widget: "integer",
+    });
+
+    expect(field.ui?.scale).toBeUndefined();
+    expect(field.ui?.unit).toBeUndefined();
+    expect(field.ui?.step).toBeUndefined();
+  });
+
+  it("should keep scale, unit, and step off the field itself", () => {
+    const field = fieldUi({
+      group: "channel",
+      label: "RX frequency",
+      widget: "integer",
+      scale: 1_000_000,
+      unit: "MHz",
+      step: 0.01,
+    });
+
+    expect(field).not.toHaveProperty("scale");
+    expect(field).not.toHaveProperty("unit");
+    expect(field).not.toHaveProperty("step");
+    expect(field.ui).toHaveProperty("scale", 1_000_000);
+    expect(field.ui).toHaveProperty("unit", "MHz");
+    expect(field.ui).toHaveProperty("step", 0.01);
+  });
+});
+
 describe("RadioMemoryMapChannelBindings", () => {
   const baseBindings: RadioMemoryMapChannelBindings = {
     records: "channels",

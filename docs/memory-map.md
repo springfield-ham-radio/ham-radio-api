@@ -72,6 +72,40 @@ TH-D74 menu 501 Icon uses this. Radio is stored as `\Y` and RV as `/R`.
 
 Schemas that mirror `RadioMemoryMapValueKind` should allow `choices` on ascii and dtmf only, as an array of `{ label, value }` with at least one item when the array is present. `label` is a non-empty string. `value` is a string and may be empty.
 
+## Display scale, unit, and step (`ui.scale`, `ui.unit`, `ui.step`)
+
+Optional presentation hints for integer fields whose EEPROM value uses different units than the UI should show or edit.
+
+| Field | Role |
+| --- | --- |
+| `ui.scale` | Stored value divided by `scale` is the value shown and edited (for example Hz stored, MHz displayed: `scale: 1000000`). |
+| `ui.unit` | Suffix label next to the control (for example `MHz`). |
+| `ui.step` | Step size in **display** units for stepped editors (for example `0.1` MHz). |
+
+UIs convert between display and stored values: stored = round(display × scale) per field min/max. Omit all three when the stored integer is already in display units. EEPROM layout is unchanged.
+
+Hz stored, MHz shown and edited:
+
+```json
+{
+  "id": "splitOffset",
+  "type": "u32",
+  "value": { "kind": "integer", "min": 0, "max": 999999999 },
+  "ui": {
+    "group": "channel",
+    "label": "Split offset",
+    "widget": "integer",
+    "scale": 1000000,
+    "unit": "MHz",
+    "step": 0.1
+  }
+}
+```
+
+A stored value of `145520000` Hz is shown as `145.52` MHz. Entering `145.5` MHz encodes `145500000` Hz.
+
+Schemas that mirror `RadioMemoryMapFieldUi` should accept optional numeric `scale` and `step` and optional string `unit`. They should not require them.
+
 ## Versioning
 
-Adding `ui.section`, `ui.sectionOrder`, and string `choices` are compatible type changes. A `feat` commit releases a minor version. You do not need to raise `minApiVersion` for maps that omit the fields.
+Adding `ui.section`, `ui.sectionOrder`, string `choices`, and `ui.scale` / `ui.unit` / `ui.step` are compatible type changes. A `feat` commit releases a minor version. You do not need to raise `minApiVersion` for maps that omit the fields.

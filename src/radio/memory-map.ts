@@ -181,6 +181,18 @@ export interface RadioMemoryMapFieldUi {
   writable?: boolean;
   /** Optional display rank in the settings panel. Lower values come first. EEPROM layout is unchanged. */
   order?: number;
+  /**
+   * Divisor from stored units to display units: displayed value = stored value / scale.
+   * For a frequency stored in Hz but shown in MHz, use `1000000`. EEPROM layout is unchanged.
+   */
+  scale?: number;
+  /** Suffix label shown next to the value (for example `MHz`). */
+  unit?: string;
+  /**
+   * Increment in display units for stepped editors (for example `0.1` when showing MHz).
+   * Ignored when omitted; UIs may fall back to a default for the widget type.
+   */
+  step?: number;
 }
 
 /**
