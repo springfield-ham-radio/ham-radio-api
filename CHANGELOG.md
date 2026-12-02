@@ -1,3 +1,9 @@
+## [18.7.0](https://github.com/springfield-ham-radio/ham-radio-api/compare/v18.6.0...v18.7.0) (2026-12-02)
+
+### Features
+
+* **memory-map:** add display scale, unit, and step to field ui ([#44](https://github.com/springfield-ham-radio/ham-radio-api/issues/44)) ([27bfcc0](https://github.com/springfield-ham-radio/ham-radio-api/commit/27bfcc0cee44b011822420921f0427f1707043ae))
+
 ## [18.6.0](https://github.com/springfield-ham-radio/ham-radio-api/compare/v18.5.1...v18.6.0) (2026-11-27)
 
 ### Features
