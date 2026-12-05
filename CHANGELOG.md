@@ -1,3 +1,10 @@
+## [18.9.1](https://github.com/springfield-ham-radio/ham-radio-api/compare/v18.9.0...v18.9.1) (2026-12-05)
+
+### Bug Fixes
+
+* **deps:** bump cross-spawn from 7.0.6 to 7.1.2 ([b995d52](https://github.com/springfield-ham-radio/ham-radio-api/commit/b995d5251fa80adb69eb6de2f03186c547ef4608))
+* **deps:** bump undici from 6.28.0 to 6.29.1 ([882d062](https://github.com/springfield-ham-radio/ham-radio-api/commit/882d062121b17645858554cb8eff8c54ed032bc8))
+
 ## [18.9.0](https://github.com/springfield-ham-radio/ham-radio-api/compare/v18.8.0...v18.9.0) (2026-12-05)
 
 ### Features
