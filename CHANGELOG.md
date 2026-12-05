@@ -1,3 +1,9 @@
+## [18.9.0](https://github.com/springfield-ham-radio/ham-radio-api/compare/v18.8.0...v18.9.0) (2026-12-05)
+
+### Features
+
+* **memory-map:** add integer scale and split tone bindings ([#48](https://github.com/springfield-ham-radio/ham-radio-api/issues/48)) ([af229e5](https://github.com/springfield-ham-radio/ham-radio-api/commit/af229e593868294c8e2d1f5ebbcc720ec87c628d))
+
 ## [18.8.0](https://github.com/springfield-ham-radio/ham-radio-api/compare/v18.7.0...v18.8.0) (2026-12-05)
 
 ### Features
