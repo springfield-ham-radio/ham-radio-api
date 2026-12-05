@@ -40,6 +40,8 @@ export type RadioMemoryMapValueKind =
       max?: number;
       /**
        * Multiplier applied after reading the raw integer (default 1).
+       * Decoded value = raw × scale. Encode writes `Math.round(value / scale)`.
+       * `min` / `max` are in decoded units. Must be > 0.
        * Quansheng UV-K5 channel frequencies store Hz / 10 in a u32 (`scale: 10` → Hz).
        */
       scale?: number;
@@ -265,24 +267,35 @@ export interface RadioMemoryMapStruct {
 }
 
 /**
- * Per-side tone binding when EEPROM stores a mode nibble and a code index
+ * Per-side tone type and code index when EEPROM stores them in separate fields
  * (Quansheng UV-K5 stock: types 0–3 for off, CTCSS, DCS, reverse DCS).
  */
 export interface RadioMemoryMapSplitToneSideBinding {
-  /** Field id within the channel record holding the tone type. */
+  /**
+   * Field id within the channel record holding the tone type.
+   * The field must decode to a number (`integer` kind or no `value`).
+   */
   mode: string;
-  /** Field id within the channel record holding the CTCSS/DCS code index. */
+  /**
+   * Field id within the channel record holding the code index.
+   * 0-based index into `ctcss` or `dcs` on {@link RadioMemoryMapSplitTones}; not 1-based like the `tone` kind.
+   */
   code: string;
 }
 
 /**
- * Lookup tables for {@link RadioMemoryMapSplitToneSideBinding}.
- * Required on `channelBindings` when `receiveTone` or `transmitTone` uses the split form.
+ * Per-side tone type + code index (Quansheng UV-K5 stock). When set, decoders read tones
+ * from these fields instead of `receiveTone` / `transmitTone`.
+ *
+ * A mode value that does not match `noneMode`, `ctcssMode`, `dcsMode`, or `reverseDcsMode` decodes as no tone.
+ * `reverseDcsMode` decodes to `{ mode: "dcs", polarity: "R" }` before binding to `RadioTone`.
  */
-export interface RadioMemoryMapSplitToneTables {
-  /** CTCSS frequencies in Hz × 10 (Springfield tenths; same order as `ctcss-index`). */
+export interface RadioMemoryMapSplitTones {
+  receive: RadioMemoryMapSplitToneSideBinding;
+  transmit: RadioMemoryMapSplitToneSideBinding;
+  /** CTCSS in Hz × 10, indexed from 0 by the code field. */
   ctcss: number[];
-  /** DCS codes (same order as `dcs-index`). */
+  /** DCS codes, indexed from 0 by the code field. */
   dcs: number[];
   /** Stored mode meaning no tone (default 0). */
   noneMode?: number;
@@ -293,9 +306,6 @@ export interface RadioMemoryMapSplitToneTables {
   /** Stored mode meaning reverse / inverted DCS (default 3). */
   reverseDcsMode?: number;
 }
-
-/** Field id or split `{ mode, code }` binding for one tone side. */
-export type RadioMemoryMapChannelToneBinding = string | RadioMemoryMapSplitToneSideBinding;
 
 /** Labels for special channel slots after the regular channel array. */
 export interface RadioMemoryMapChannelBindingsSpecials {
@@ -318,12 +328,12 @@ export interface RadioMemoryMapChannelBindings {
   nameField?: string;
   receiveFrequency: string;
   transmitFrequency: string;
-  receiveTone: RadioMemoryMapChannelToneBinding;
-  transmitTone: RadioMemoryMapChannelToneBinding;
+  receiveTone: string;
+  transmitTone: string;
   /**
-   * CTCSS/DCS tables and mode values when tones use {@link RadioMemoryMapSplitToneSideBinding}.
+   * Optional per-side tone mode + code index binding. Older decoders ignore this and use `receiveTone` / `transmitTone` only.
    */
-  toneTables?: RadioMemoryMapSplitToneTables;
+  splitTones?: RadioMemoryMapSplitTones;
   /**
    * Optional parallel struct whose fields merge into each channel's settings
    * (Kenwood TH-D74 flags: used, lockout, group). Occupancy `emptyWhen` on

@@ -139,54 +139,67 @@ describe("RadioMemoryMapFieldUi.display scale", () => {
 });
 
 describe("RadioMemoryMapValueKind integer scale", () => {
-  it("should accept an optional scale on integer fields", () => {
+  it("accepts numeric scale on integer fields", () => {
     const value: RadioMemoryMapValueKind = {
       kind: "integer",
       min: 0,
       scale: 10,
     };
 
-    expect(value.scale).toBe(10);
+    expect(value.kind).toBe("integer");
+    void value;
   });
 
-  it("should allow integer without scale", () => {
-    const value: RadioMemoryMapValueKind = { kind: "integer", min: 0, max: 9 };
+  it("rejects non-numeric scale", () => {
+    const badScale: RadioMemoryMapValueKind = {
+      kind: "integer",
+      min: 0,
+      // @ts-expect-error scale must be numeric
+      scale: "10",
+    };
 
-    expect(value).not.toHaveProperty("scale");
+    void badScale;
   });
 });
 
 describe("RadioMemoryMapChannelBindings split tones", () => {
-  const uvk5ToneTables = {
-    ctcss: [670, 693, 719],
-    dcs: [23, 25, 26],
-  };
-
-  it("should accept per-side mode and code bindings with tone tables", () => {
+  it("accepts splitTones with string receiveTone and transmitTone", () => {
     const bindings: RadioMemoryMapChannelBindings = {
       records: "channels",
       receiveFrequency: "rxFreq",
       transmitFrequency: "txFreq",
-      receiveTone: { mode: "rxToneType", code: "rxToneCode" },
-      transmitTone: { mode: "txToneType", code: "txToneCode" },
-      toneTables: uvk5ToneTables,
+      receiveTone: "rxToneCode",
+      transmitTone: "txToneCode",
+      splitTones: {
+        receive: { mode: "rxToneType", code: "rxToneCode" },
+        transmit: { mode: "txToneType", code: "txToneCode" },
+        ctcss: [670, 693, 719],
+        dcs: [23, 25, 26],
+      },
     };
 
-    expect(bindings.receiveTone).toEqual({ mode: "rxToneType", code: "rxToneCode" });
-    expect(bindings.toneTables?.ctcss).toHaveLength(3);
+    expect(bindings.splitTones?.ctcss).toHaveLength(3);
+    expect(bindings.receiveTone).toBe("rxToneCode");
   });
 
-  it("should keep legacy string tone field ids", () => {
-    const bindings: RadioMemoryMapChannelBindings = {
-      records: "channels",
-      receiveFrequency: "rxfreq",
-      transmitFrequency: "txfreq",
-      receiveTone: "rxtone",
-      transmitTone: "txtone",
+  it("requires dcs on splitTones", () => {
+    const splitMissingDcs = {
+      receive: { mode: "rxToneType", code: "rxToneCode" },
+      transmit: { mode: "txToneType", code: "txToneCode" },
+      ctcss: [670],
     };
 
-    expect(bindings.receiveTone).toBe("rxtone");
-    expect(bindings.toneTables).toBeUndefined();
+    const badSplit: RadioMemoryMapChannelBindings = {
+      records: "channels",
+      receiveFrequency: "rxFreq",
+      transmitFrequency: "txFreq",
+      receiveTone: "rxToneCode",
+      transmitTone: "txToneCode",
+      // @ts-expect-error splitTones requires dcs
+      splitTones: splitMissingDcs,
+    };
+
+    void badSplit;
   });
 });
 
