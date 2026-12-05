@@ -1,3 +1,4 @@
+import type { RadioIntegerType } from "./framing.js";
 import type { RadioMemorySegment } from "./memory-segment.js";
 
 /**
@@ -6,7 +7,12 @@ import type { RadioMemorySegment } from "./memory-segment.js";
  * - number 0–255: literal byte
  * - hex string such as `"0x50"`: literal byte
  * - single-character string such as `"S"`: ASCII opcode
- * - placeholder: `"$address"`, `"$block"`, `"$chunkSize"`, `"$length"`, `"$data"`
+ * - `"$data"`: current chunk payload
+ * - placeholders: `"$address"`, `"$block"`, `"$chunkSize"`, `"$length"`, `"$session"`
+ * - typed placeholders: `"$length:u16le+8"`, `"$address:u24le"` (optional `:type` and signed `+n` / `-n` offset)
+ * - captured values: `"$var.<name>"` with optional type suffix
+ *
+ * Untyped `$length`, `$chunkSize` and `$address` keep legacy widths (1 byte and `memoryConfig.addressSize`).
  */
 export type RadioByteToken = number | string;
 
@@ -25,14 +31,86 @@ export interface RadioExpectUntil {
 }
 
 /**
+ * Match the start of a decoded payload whose total length is not fixed (for example a hello version field).
+ * Requires config-level {@link RadioFraming}; use only on framed steps.
+ */
+export interface RadioExpectPrefix {
+  prefix: RadioByteToken[];
+}
+
+/**
  * Expected serial reply for an exchange.
  *
  * - token: exact 1-byte match (ACK)
  * - token array: exact multi-byte match, or a framed reply with `$` placeholders
  * - `{ bytes: N }`: any N bytes
  * - `{ until: token }`: variable-length reply ending at the delimiter (the delimiter is not included)
+ * - `{ prefix: tokens }`: payload must start with the given tokens (framed links only)
  */
-export type RadioExpect = RadioByteToken | RadioByteToken[] | RadioExpectBytes | RadioExpectUntil;
+export type RadioExpect =
+  | RadioByteToken
+  | RadioByteToken[]
+  | RadioExpectBytes
+  | RadioExpectUntil
+  | RadioExpectPrefix;
+
+/**
+ * Slice of a decoded exchange payload stored for the rest of the session (`$var.<name>`).
+ */
+export interface RadioExtract {
+  offset: number;
+  length?: number;
+  type: "ascii" | "bytes" | "hex" | RadioIntegerType;
+  trim?: "nul";
+}
+
+export interface RadioRetry {
+  attempts: number;
+  delayMs?: number;
+  on?: ("timeout" | "mismatch")[];
+}
+
+export interface RadioFailWhen {
+  prefix: RadioByteToken[];
+  message: string;
+}
+
+/** Per-chunk read-back after an accepted write (when enabled by {@link RadioWriteOptions.verify}). */
+export interface RadioWriteVerify {
+  send: RadioByteToken[];
+  expect: RadioExpect;
+  timeout?: number;
+}
+
+export type RadioFirmwareMatch =
+  | { exact: string[] }
+  | { prefix: string | string[] }
+  | { regex: string; semver?: string };
+
+export interface RadioFirmwareRule {
+  variable: string;
+  label: string;
+  match: RadioFirmwareMatch;
+  onMismatch?: {
+    write?: "refuse";
+    read?: "refuse" | "warn" | "allow";
+  };
+  message?: string;
+}
+
+/**
+ * Session token emitted as `$session` for every send in a read or write run.
+ */
+export interface RadioSession {
+  token: {
+    length: number;
+    value: "random" | RadioByteToken[];
+  };
+  /** Programming-mode idle limit; used for retry budgeting (not a hard engine timeout). */
+  idleTimeoutMs?: number;
+}
+
+export type { RadioFraming } from "./framing.js";
 
 /**
  * Packer that converts live CAT replies into a logical memory-map record.
@@ -72,6 +150,12 @@ export interface RadioExchange {
    * enters programming at 9600 then transfers at 57600.
    */
   setBaudRate?: number;
+  /** When false, send and receive raw bytes (default uses config `framing` when present). */
+  framed?: boolean;
+  /** Exchange-only: copy slices of the decoded payload into `var.<name>`. */
+  extract?: Record<string, RadioExtract>;
+  retry?: RadioRetry;
+  failWhen?: RadioFailWhen[];
 }
 
 /**
@@ -96,6 +180,8 @@ export interface RadioReadStep {
     timeout?: number;
     delay?: number;
     ready?: RadioByteToken;
+    framed?: boolean;
+    retry?: RadioRetry;
   };
 }
 
@@ -106,6 +192,8 @@ export interface RadioReadStep {
  * Optional `chunkSize` overrides `memoryConfig.chunkSize` (UV-5R clone writes 16-byte blocks).
  * Optional `delay` is milliseconds to wait after each accepted block (UV-5R clone waits 50ms).
  * Optional `skip` lists inclusive radio-address ranges that must not be uploaded.
+ * Optional `alignment` requires chunk start and length to be multiples of that value.
+ * Optional `verify` re-reads each chunk when the caller enables verify (see {@link RadioWriteOptions}).
  */
 export interface RadioWriteStep {
   description?: string;
@@ -117,6 +205,10 @@ export interface RadioWriteStep {
     chunkSize?: number;
     delay?: number;
     skip?: RadioMemorySegment[];
+    framed?: boolean;
+    retry?: RadioRetry;
+    verify?: RadioWriteVerify;
+    alignment?: number;
   };
 }
 
