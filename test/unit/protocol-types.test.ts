@@ -1,10 +1,14 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, expectTypeOf, it } from "vitest";
 import type {
   Radio,
   RadioDriver,
+  RadioExchange,
   RadioExpect,
+  RadioFrameTransformXor,
   RadioFraming,
+  RadioFirmwareRule,
   RadioMemoryConfig,
+  RadioProtocolExchangeStep,
   RadioProtocolStep,
   RadioWriteOptions,
 } from "../../src/index.js";
@@ -58,6 +62,7 @@ const quanshengMemoryConfig: RadioMemoryConfig = {
   segments: {
     channels: { startAddress: 0, endAddress: 3423 },
     attributes: { startAddress: 3424, endAddress: 3631 },
+    settings: { startAddress: 3632, endAddress: 3919 },
     names: { startAddress: 3920, endAddress: 7119 },
     misc: { startAddress: 7120, endAddress: 7423 },
     calibration: { startAddress: 7424, endAddress: 8191 },
@@ -125,7 +130,7 @@ const quanshengStockRadio: Radio = {
     {
       description: "Read EEPROM",
       read: {
-        segments: ["channels", "attributes", "names", "misc", "calibration"],
+        segments: ["channels", "attributes", "settings", "names", "misc", "calibration"],
         send: ["0x1B", "0x05", "0x08", "0x00", "$address", "$length", "0x00", "$session"],
         expect: quanshengReadExpect,
         timeout: 1000,
@@ -180,11 +185,84 @@ const legacyBaofengStyle: Radio = {
   ],
 };
 
+const kenwoodStyle: Radio = {
+  id: {
+    model: RadioModelId("kenwood-th-d74"),
+    name: "Kenwood TH-D74",
+    manufacturer: "Kenwood",
+  },
+  version: "3.8.0",
+  description: "Clone baud switch, CAT until delimiter, onError cleanup",
+  settingsSchema: {
+    model: RadioModelId("kenwood-th-d74"),
+    settingsSchema: {},
+    channelSchema: {},
+  },
+  serialConfig: { baudRate: 9600 },
+  memoryConfig: {
+    chunkSize: 64,
+    addressSize: 3,
+    addressEndianness: "big",
+    segments: {
+      channels: { startAddress: 0, endAddress: 999 },
+    },
+  },
+  readMemory: [
+    { send: ["\r"], expect: { until: "\r" }, delay: 100 },
+    { setBaudRate: 57600 },
+    {
+      read: {
+        segments: ["channels"],
+        send: ["R"],
+        expect: ["$data"],
+        ack: { send: ["\x06"], expect: 0x06, timeout: 50 },
+        delay: 50,
+      },
+    },
+    {
+      catRead: {
+        segment: "channels",
+        count: 16,
+        recordSize: 32,
+        pack: "kenwood-th-f6",
+        timeout: 2000,
+      },
+    },
+  ],
+  writeMemory: [
+    {
+      write: {
+        segments: ["channels"],
+        send: ["W", "$address", "$length", "$data"],
+        expect: 0x06,
+      },
+    },
+  ],
+  onError: {
+    readMemory: [{ setBaudRate: 57600 }, { send: ["E"] }],
+    writeMemory: [{ setBaudRate: 57600 }, { send: ["E"] }],
+  },
+};
+
+function assertFirmwareRule(rule: RadioFirmwareRule) {
+  return rule;
+}
+
 describe("protocol framing types", () => {
+  it("types Quansheng, Baofeng and Kenwood-shaped configs as Radio", () => {
+    expectTypeOf(quanshengStockRadio).toMatchTypeOf<Radio>();
+    expectTypeOf(legacyBaofengStyle).toMatchTypeOf<Radio>();
+    expectTypeOf(kenwoodStyle).toMatchTypeOf<Radio>();
+  });
+
   it("accepts a Quansheng stock config with framing, extract and firmware gate", () => {
     expect(quanshengStockRadio.framing?.layout).toHaveLength(5);
     expect(quanshengStockRadio.writeMemory).toHaveLength(0);
     expect(quanshengStockRadio.firmware?.match).toEqual({ prefix: "k5_2.01." });
+    expect(quanshengStockRadio.memoryConfig.segments.settings).toEqual({
+      startAddress: 3632,
+      endAddress: 3919,
+    });
   });
 
   it("accepts legacy configs without framing or firmware", () => {
@@ -192,6 +270,13 @@ describe("protocol framing types", () => {
     expect(legacyBaofengStyle.readMemory[0]).toMatchObject({
       read: { expect: ["X", "$address", "$length", "$data"] },
     });
+  });
+
+  it("accepts Kenwood-style onError, setBaudRate and until expects", () => {
+    expect(kenwoodStyle.onError?.readMemory).toHaveLength(2);
+    expect(kenwoodStyle.readMemory[0]).toMatchObject({ expect: { until: "\r" } });
+    expect(kenwoodStyle.readMemory[1]).toMatchObject({ setBaudRate: 57600 });
+    expect(kenwoodStyle.readMemory[2]).toMatchObject({ read: { ack: { expect: 0x06 } } });
   });
 
   it("allows optional writeRadio options and getLastSessionInfo on RadioDriver", () => {
@@ -217,9 +302,61 @@ describe("protocol framing types", () => {
       }),
     };
 
-    void driver.writeRadio("port", { radioModel: RadioModelId("test"), contents: new Uint8Array(0) }, { isCanceled: false, setValue: () => {} }, {
-      verify: true,
-    });
+    void driver.writeRadio(
+      "port",
+      { radioModel: RadioModelId("test"), contents: new Uint8Array(0) },
+      { isCanceled: false, setValue: () => {} },
+      { verify: true },
+    );
     expect(driver.getLastSessionInfo?.()?.firmware?.action).toBe("pass");
   });
 });
+
+// Compile-time locks (checked by `tsc -p tsconfig.test.json`).
+assertFirmwareRule({
+  variable: "firmwareVersion",
+  label: "Stock",
+  match: { prefix: "k5_" },
+  onMismatch: { write: "refuse", read: "warn" },
+});
+
+assertFirmwareRule({
+  variable: "firmwareVersion",
+  label: "Stock",
+  match: { prefix: "k5_" },
+  // @ts-expect-error write onMismatch must be refuse
+  onMismatch: { write: "warn" },
+});
+
+const exchangeWithExtract: RadioExchange = {
+  send: ["0x00"],
+  extract: { firmwareVersion: { offset: 0, type: "ascii" } },
+};
+
+expectTypeOf(exchangeWithExtract.extract).not.toBeNever();
+
+const badCapture: RadioExchange = {
+  // @ts-expect-error step field is extract, not capture
+  capture: { firmwareVersion: { offset: 0, type: "ascii" } },
+};
+
+void badCapture;
+
+const badStage: RadioFrameTransformXor = {
+  type: "xor",
+  covers: ["payload"],
+  key: ["0x00"],
+  // @ts-expect-error transform stage is not in the api until a radio needs it
+  stage: "beforeChecksum",
+};
+
+void badStage;
+
+const badAckExtract: RadioProtocolExchangeStep = {
+  send: ["\x06"],
+  expect: 0x06,
+  // @ts-expect-error ack exchanges do not support extract
+  extract: { x: { offset: 0, type: "bytes" } },
+};
+
+void badAckExtract;

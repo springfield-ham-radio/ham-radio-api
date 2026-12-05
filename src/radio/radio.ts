@@ -1,7 +1,8 @@
 import type { RadioId } from "./id.js";
 import type { RadioMemoryConfig } from "./memory-config.js";
 import type { RadioMemoryMap } from "./memory-map.js";
-import type { RadioFirmwareRule, RadioFraming, RadioOnError, RadioProtocolStep, RadioSession } from "./protocol.js";
+import type { RadioFraming } from "./framing.js";
+import type { RadioFirmwareRule, RadioOnError, RadioProtocolStep, RadioSession } from "./protocol.js";
 import type { RadioSchema } from "./schema.js";
 import type { RadioDialogMessage } from "./dialog-message.js";
 import type { RadioSerialConfig } from "./serial-config.js";
@@ -22,6 +23,10 @@ export interface Radio {
   memoryConfig: RadioMemoryConfig;
   serialConfig: RadioSerialConfig;
   readMemory: RadioProtocolStep[];
+  /**
+   * Write protocol steps. An empty array means read-only: the driver throws `ReadOnlyDriverError` on write
+   * (see ham-radio-driver), even when a module omits `capabilities.memoryWrite`.
+   */
   writeMemory: RadioProtocolStep[];
   /**
    * Optional cleanup exchanges after a failed or cancelled read/write. Not run on success;

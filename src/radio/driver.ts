@@ -2,8 +2,6 @@ import type { RadioMemory } from "./memory.js";
 import type { RadioProgressIndicator } from "./progress-indicator.js";
 import type { RadioSessionInfo, RadioWriteOptions } from "./session-info.js";
 
-export type { RadioSessionInfo, RadioWriteOptions } from "./session-info.js";
-
 export interface RadioDriver {
   readRadio(serialPortPath: string, progressIndicator: RadioProgressIndicator): Promise<RadioMemory>;
   writeRadio(

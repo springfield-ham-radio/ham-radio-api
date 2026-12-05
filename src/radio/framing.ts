@@ -3,6 +3,10 @@ import type { RadioByteToken } from "./protocol.js";
 /** Width and endianness for typed send/expect placeholders (`$length:u16le+8`, and so on). */
 export type RadioIntegerType = "u8" | "u16le" | "u16be" | "u24le" | "u24be" | "u32le" | "u32be";
 
+/**
+ * Named checksum algorithm. The `"sum8"` preset is shorthand for `{ sum8: {} }`: an 8-bit sum modulo 256
+ * with no ones' or twos' complement (catalogue check value `0xDD` for ASCII `"123456789"`).
+ */
 export type RadioChecksumPreset =
   | "crc16-xmodem"
   | "crc16-ibm-3740"
@@ -25,6 +29,10 @@ export interface RadioCrcParameters {
   check?: string;
 }
 
+/**
+ * Checksum algorithm for a frame field. Use `{ sum8: { complement: "ones" | "twos" } }` for negated sums;
+ * omitted `complement` matches the `"sum8"` preset (plain modulo-256 sum).
+ */
 export type RadioChecksumAlgorithm =
   | RadioChecksumPreset
   | { crc: RadioCrcParameters }
@@ -71,16 +79,27 @@ export interface RadioFrameTransformXor {
   key: RadioByteToken[];
   /** Where the repeating key index starts (default `"span"`). */
   keyStart?: "span" | "frame";
-  /** Default `"afterChecksum"` (cleartext checksum, then XOR). */
-  stage?: "afterChecksum" | "beforeChecksum";
 }
 
 export type RadioFrameTransform = RadioFrameTransformXor;
 
+/** Decode options for the frame reader. Encode always computes checksums. */
 export interface RadioFrameDecode {
+  /**
+   * When true (default), reject frames whose checksum does not match.
+   * Set false when radios return a placeholder checksum on replies; encode still writes the computed value.
+   */
   verifyChecksum?: boolean;
+  /**
+   * How to recover after junk before a frame. Default `"header"` discards bytes until the layout header matches.
+   */
   resync?: "header" | "none";
+  /**
+   * Maximum decoded frame size in bytes, counting every layout field (header, length, payload, checksum, footer).
+   * Exceeding this value is an error instead of a long read.
+   */
   maxFrameBytes?: number;
+  /** Drop a received frame that matches the frame just sent (single-wire echo). Default false. */
   discardEcho?: boolean;
 }
 
