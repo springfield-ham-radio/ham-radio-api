@@ -106,6 +106,62 @@ A stored value of `145520000` Hz is shown as `145.52` MHz. Entering `145.5` MHz 
 
 Schemas that mirror `RadioMemoryMapFieldUi` should accept optional numeric `scale` and `step` and optional string `unit`. They should not require them.
 
+## Integer `scale` (`value.kind: "integer"`)
+
+Optional multiplier on the `integer` value kind (same role as on `lbcd` and `digits`). After the raw little-endian integer is read, the decoded setting is `raw × scale` (default `scale` 1). On encode, the stored word is `Math.round(setting / scale)`. `min` and `max` are in decoded (scaled) units. `value.scale` multiplies on decode; `ui.scale` on the same field divides for display only (see display scale above).
+
+Use this when a whole-byte integer stores coarser units than the portable model expects. Quansheng UV-K5 stock channel RX/TX frequencies are u32 words in 10 Hz steps; `scale: 10` yields Hz for `channelBindings` and `RadioChannel`.
+
+```json
+{
+  "id": "rxFreq",
+  "type": "u32",
+  "value": { "kind": "integer", "scale": 10, "min": 0 }
+}
+```
+
+A stored little-endian word `60 92 DF 00` is raw `14652000`; with `scale: 10` the decoded frequency is `146520000` Hz (146.520 MHz).
+
+Schemas that mirror `RadioMemoryMapValueKind` should allow optional `scale` > 0 on `integer` (as on `lbcd` and `digits`). Omit `scale` when the stored integer is already in final units.
+
+## Split tone bindings (`channelBindings.splitTones`)
+
+When each tone side stores a **mode** (off, CTCSS, DCS, reverse DCS, …) and a **code index** in separate fields—as on Quansheng UV-K5 stock—set optional `splitTones` on `channelBindings`. Kenwood-style boolean `tone_mode` / `ctcss_mode` flags are unchanged; they use string field ids on `receiveTone` / `transmitTone` as today.
+
+Maps that use `splitTones` still set `receiveTone` and `transmitTone` (often to the code fields) because both are required. ham-radio-utils releases without split tone support reject `splitTones` and integer `scale` in schema validation, and their codec would decode those tones as none. Raise `minApiVersion` for maps that use either field.
+
+| Field | Role |
+| --- | --- |
+| `receive` / `transmit` | `{ mode, code }` field ids per side |
+| `ctcss` | CTCSS list in Hz × 10 (same format as `ctcss-index`: tenths-of-Hz values in an ordered list of codes) |
+| `dcs` | DCS code list (same format as `dcs-index`: an ordered list of codes) |
+| `noneMode` | EEPROM mode meaning no tone (default `0`) |
+| `ctcssMode` | EEPROM mode meaning CTCSS (default `1`) |
+| `dcsMode` | EEPROM mode meaning DCS (default `2`) |
+| `reverseDcsMode` | EEPROM mode meaning reverse DCS (default `3`) |
+
+The `mode` field must decode to a number (`integer` kind or no `value`). The `code` field is a 0-based index into `ctcss` or `dcs`, not 1-based like the `tone` kind. An unrecognized mode decodes as no tone. Reverse DCS decodes to `{ mode: "dcs", polarity: "R" }` before `RadioTone` binding.
+
+Example (UV-K5-style channel record):
+
+```json
+"channelBindings": {
+  "records": "channels",
+  "receiveFrequency": "rxFreq",
+  "transmitFrequency": "txFreq",
+  "receiveTone": "rxToneCode",
+  "transmitTone": "txToneCode",
+  "splitTones": {
+    "receive": { "mode": "rxToneType", "code": "rxToneCode" },
+    "transmit": { "mode": "txToneType", "code": "txToneCode" },
+    "ctcss": [670, 693, 719],
+    "dcs": [23, 25, 26]
+  }
+}
+```
+
+Maps without `splitTones` stay valid and behave as before. Schemas that mirror `RadioMemoryMapChannelBindings` should accept optional `splitTones` with required `receive`, `transmit`, `ctcss`, and `dcs`.
+
 ## Versioning
 
-Adding `ui.section`, `ui.sectionOrder`, string `choices`, and `ui.scale` / `ui.unit` / `ui.step` are compatible type changes. A `feat` commit releases a minor version. You do not need to raise `minApiVersion` for maps that omit the fields.
+Adding `ui.section`, `ui.sectionOrder`, string `choices`, `ui.scale` / `ui.unit` / `ui.step`, `integer.scale`, and `splitTones` are compatible type changes. A `feat` commit releases a minor version. You do not need to raise `minApiVersion` for maps that omit the fields.

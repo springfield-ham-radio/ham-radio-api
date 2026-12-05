@@ -3,6 +3,7 @@ import type {
   RadioMemoryMapChannelBindings,
   RadioMemoryMapField,
   RadioMemoryMapFieldUi,
+  RadioMemoryMapValueKind,
 } from "../../dist/index.js";
 
 function fieldUi(ui: RadioMemoryMapFieldUi): RadioMemoryMapField {
@@ -134,6 +135,70 @@ describe("RadioMemoryMapFieldUi.display scale", () => {
     expect(field.ui).toHaveProperty("scale", 1_000_000);
     expect(field.ui).toHaveProperty("unit", "MHz");
     expect(field.ui).toHaveProperty("step", 0.01);
+  });
+});
+
+describe("RadioMemoryMapValueKind integer scale", () => {
+  it("accepts numeric scale on integer fields", () => {
+    const value: RadioMemoryMapValueKind = {
+      kind: "integer",
+      min: 0,
+      scale: 10,
+    };
+
+    expect(value.kind).toBe("integer");
+  });
+
+  it("rejects non-numeric scale", () => {
+    const badScale: RadioMemoryMapValueKind = {
+      kind: "integer",
+      min: 0,
+      // @ts-expect-error scale must be numeric
+      scale: "10",
+    };
+
+    void badScale;
+  });
+});
+
+describe("RadioMemoryMapChannelBindings split tones", () => {
+  it("accepts splitTones with string receiveTone and transmitTone", () => {
+    const bindings: RadioMemoryMapChannelBindings = {
+      records: "channels",
+      receiveFrequency: "rxFreq",
+      transmitFrequency: "txFreq",
+      receiveTone: "rxToneCode",
+      transmitTone: "txToneCode",
+      splitTones: {
+        receive: { mode: "rxToneType", code: "rxToneCode" },
+        transmit: { mode: "txToneType", code: "txToneCode" },
+        ctcss: [670, 693, 719],
+        dcs: [23, 25, 26],
+      },
+    };
+
+    expect(bindings.splitTones?.ctcss).toHaveLength(3);
+    expect(bindings.receiveTone).toBe("rxToneCode");
+  });
+
+  it("requires dcs on splitTones", () => {
+    const splitMissingDcs = {
+      receive: { mode: "rxToneType", code: "rxToneCode" },
+      transmit: { mode: "txToneType", code: "txToneCode" },
+      ctcss: [670],
+    };
+
+    const badSplit: RadioMemoryMapChannelBindings = {
+      records: "channels",
+      receiveFrequency: "rxFreq",
+      transmitFrequency: "txFreq",
+      receiveTone: "rxToneCode",
+      transmitTone: "txToneCode",
+      // @ts-expect-error splitTones requires dcs
+      splitTones: splitMissingDcs,
+    };
+
+    void badSplit;
   });
 });
 
