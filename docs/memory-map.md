@@ -106,6 +106,59 @@ A stored value of `145520000` Hz is shown as `145.52` MHz. Entering `145.5` MHz 
 
 Schemas that mirror `RadioMemoryMapFieldUi` should accept optional numeric `scale` and `step` and optional string `unit`. They should not require them.
 
+## Integer `scale` (`value.kind: "integer"`)
+
+Optional multiplier on the `integer` value kind (same role as on `lbcd` and `digits`). After the raw little-endian integer is read, the decoded setting is `raw × scale` (default `scale` 1). On encode, the EEPROM word is `round(setting ÷ scale)` clamped to field min/max.
+
+Use this when a whole-byte integer stores coarser units than the portable model expects. Quansheng UV-K5 stock channel RX/TX frequencies are u32 words in 10 Hz steps; `scale: 10` yields Hz for `channelBindings` and `RadioChannel`.
+
+```json
+{
+  "id": "rxFreq",
+  "type": "u32",
+  "value": { "kind": "integer", "scale": 10, "min": 0 }
+}
+```
+
+A stored little-endian word `60 92 DF 00` is raw `14652000`; with `scale: 10` the decoded frequency is `146520000` Hz (146.520 MHz).
+
+Schemas that mirror `RadioMemoryMapValueKind` should allow optional positive numeric `scale` on `integer` only. Omit `scale` when the stored integer is already in final units.
+
+## Split tone bindings (`channelBindings`)
+
+When each tone side stores a **mode** (off, CTCSS, DCS, reverse DCS, …) and a **code index** in separate fields—as on Quansheng UV-K5 stock—bind tones with `{ "mode": "<fieldId>", "code": "<fieldId>" }` instead of a single field id. Kenwood-style boolean `tone_mode` / `ctcss_mode` flags are unchanged; they use string field ids on `receiveTone` / `transmitTone` as today.
+
+Declare lookup tables once on `channelBindings.toneTables`:
+
+| Field | Role |
+| --- | --- |
+| `ctcss` | CTCSS list in Hz × 10 (same order as `ctcss-index` `values`) |
+| `dcs` | DCS code list (same order as `dcs-index` `values`) |
+| `noneMode` | EEPROM mode meaning no tone (default `0`) |
+| `ctcssMode` | EEPROM mode meaning CTCSS (default `1`) |
+| `dcsMode` | EEPROM mode meaning DCS (default `2`) |
+| `reverseDcsMode` | EEPROM mode meaning reverse DCS (default `3`) |
+
+Example (UV-K5-style channel record):
+
+```json
+"channelBindings": {
+  "records": "channels",
+  "receiveFrequency": "rxFreq",
+  "transmitFrequency": "txFreq",
+  "receiveTone": { "mode": "rxToneType", "code": "rxToneCode" },
+  "transmitTone": { "mode": "txToneType", "code": "txToneCode" },
+  "toneTables": {
+    "ctcss": [670, 693, 719],
+    "dcs": [23, 25, 26]
+  }
+}
+```
+
+Maps that bind `receiveTone` / `transmitTone` to a single field id (`tone`, `ctcss-index`, …) stay valid and behave as before. Schemas that mirror `RadioMemoryMapChannelBindings` should accept `receiveTone` and `transmitTone` as either a non-empty string or a `{ mode, code }` object, and optional `toneTables` with required `ctcss` and `dcs` arrays when either tone side uses the split form.
+
 ## Versioning
 
-Adding `ui.section`, `ui.sectionOrder`, string `choices`, and `ui.scale` / `ui.unit` / `ui.step` are compatible type changes. A `feat` commit releases a minor version. You do not need to raise `minApiVersion` for maps that omit the fields.
+Adding `ui.section`, `ui.sectionOrder`, string `choices`, `ui.scale` / `ui.unit` / `ui.step`, `integer.scale`, and split tone bindings are compatible type changes. A `feat` commit releases a minor version. You do not need to raise `minApiVersion` for maps that omit the fields.
+
+ADR 0015 (integer scale and split tone bindings) will be recorded in **ham-radio-docs** when the utils decoder lands; this package has no `docs/adr` tree.

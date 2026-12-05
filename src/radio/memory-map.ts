@@ -34,7 +34,16 @@ export interface RadioMemoryMapStringChoice {
 
 /** How a field's raw bits/bytes become a setting value. */
 export type RadioMemoryMapValueKind =
-  | { kind: "integer"; min?: number; max?: number }
+  | {
+      kind: "integer";
+      min?: number;
+      max?: number;
+      /**
+       * Multiplier applied after reading the raw integer (default 1).
+       * Quansheng UV-K5 channel frequencies store Hz / 10 in a u32 (`scale: 10` → Hz).
+       */
+      scale?: number;
+    }
   | { kind: "boolean" }
   | { kind: "enum"; values: string[] }
   | {
@@ -255,6 +264,39 @@ export interface RadioMemoryMapStruct {
   clearEmpty?: boolean;
 }
 
+/**
+ * Per-side tone binding when EEPROM stores a mode nibble and a code index
+ * (Quansheng UV-K5 stock: types 0–3 for off, CTCSS, DCS, reverse DCS).
+ */
+export interface RadioMemoryMapSplitToneSideBinding {
+  /** Field id within the channel record holding the tone type. */
+  mode: string;
+  /** Field id within the channel record holding the CTCSS/DCS code index. */
+  code: string;
+}
+
+/**
+ * Lookup tables for {@link RadioMemoryMapSplitToneSideBinding}.
+ * Required on `channelBindings` when `receiveTone` or `transmitTone` uses the split form.
+ */
+export interface RadioMemoryMapSplitToneTables {
+  /** CTCSS frequencies in Hz × 10 (Springfield tenths; same order as `ctcss-index`). */
+  ctcss: number[];
+  /** DCS codes (same order as `dcs-index`). */
+  dcs: number[];
+  /** Stored mode meaning no tone (default 0). */
+  noneMode?: number;
+  /** Stored mode meaning CTCSS (default 1). */
+  ctcssMode?: number;
+  /** Stored mode meaning DCS (default 2). */
+  dcsMode?: number;
+  /** Stored mode meaning reverse / inverted DCS (default 3). */
+  reverseDcsMode?: number;
+}
+
+/** Field id or split `{ mode, code }` binding for one tone side. */
+export type RadioMemoryMapChannelToneBinding = string | RadioMemoryMapSplitToneSideBinding;
+
 /** Labels for special channel slots after the regular channel array. */
 export interface RadioMemoryMapChannelBindingsSpecials {
   /** First special index; also the count of regular channels (0 … start − 1). */
@@ -276,8 +318,12 @@ export interface RadioMemoryMapChannelBindings {
   nameField?: string;
   receiveFrequency: string;
   transmitFrequency: string;
-  receiveTone: string;
-  transmitTone: string;
+  receiveTone: RadioMemoryMapChannelToneBinding;
+  transmitTone: RadioMemoryMapChannelToneBinding;
+  /**
+   * CTCSS/DCS tables and mode values when tones use {@link RadioMemoryMapSplitToneSideBinding}.
+   */
+  toneTables?: RadioMemoryMapSplitToneTables;
   /**
    * Optional parallel struct whose fields merge into each channel's settings
    * (Kenwood TH-D74 flags: used, lockout, group). Occupancy `emptyWhen` on
