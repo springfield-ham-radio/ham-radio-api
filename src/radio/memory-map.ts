@@ -331,7 +331,7 @@ export interface RadioMemoryMapChannelBindings {
   receiveTone: string;
   transmitTone: string;
   /**
-   * Optional per-side tone mode + code index binding. Older decoders ignore this and use `receiveTone` / `transmitTone` only.
+   * Optional per-side tone mode + code index binding. Decoders without split tone support do not read it; `receiveTone` / `transmitTone` stay required.
    */
   splitTones?: RadioMemoryMapSplitTones;
   /**

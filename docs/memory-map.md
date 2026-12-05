@@ -128,13 +128,13 @@ Schemas that mirror `RadioMemoryMapValueKind` should allow optional `scale` > 0 
 
 When each tone side stores a **mode** (off, CTCSS, DCS, reverse DCS, …) and a **code index** in separate fields—as on Quansheng UV-K5 stock—set optional `splitTones` on `channelBindings`. Kenwood-style boolean `tone_mode` / `ctcss_mode` flags are unchanged; they use string field ids on `receiveTone` / `transmitTone` as today.
 
-Maps that use `splitTones` still set `receiveTone` and `transmitTone` to field ids (often the code fields) so older decoders keep compiling; they ignore `splitTones` until updated.
+Maps that use `splitTones` still set `receiveTone` and `transmitTone` (often to the code fields) because both are required. ham-radio-utils releases without split tone support reject `splitTones` and integer `scale` in schema validation, and their codec would decode those tones as none. Raise `minApiVersion` for maps that use either field.
 
 | Field | Role |
 | --- | --- |
 | `receive` / `transmit` | `{ mode, code }` field ids per side |
-| `ctcss` | CTCSS list in Hz × 10 (same order as `ctcss-index` `values`) |
-| `dcs` | DCS code list (same order as `dcs-index` `values`) |
+| `ctcss` | CTCSS list in Hz × 10 (same format as `ctcss-index`: tenths-of-Hz values in an ordered list of codes) |
+| `dcs` | DCS code list (same format as `dcs-index`: an ordered list of codes) |
 | `noneMode` | EEPROM mode meaning no tone (default `0`) |
 | `ctcssMode` | EEPROM mode meaning CTCSS (default `1`) |
 | `dcsMode` | EEPROM mode meaning DCS (default `2`) |

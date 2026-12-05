@@ -147,7 +147,6 @@ describe("RadioMemoryMapValueKind integer scale", () => {
     };
 
     expect(value.kind).toBe("integer");
-    void value;
   });
 
   it("rejects non-numeric scale", () => {
