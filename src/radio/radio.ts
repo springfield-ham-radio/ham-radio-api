@@ -1,7 +1,8 @@
 import type { RadioId } from "./id.js";
 import type { RadioMemoryConfig } from "./memory-config.js";
 import type { RadioMemoryMap } from "./memory-map.js";
-import type { RadioOnError, RadioProtocolStep } from "./protocol.js";
+import type { RadioFraming } from "./framing.js";
+import type { RadioFirmwareRule, RadioOnError, RadioProtocolStep, RadioSession } from "./protocol.js";
 import type { RadioSchema } from "./schema.js";
 import type { RadioDialogMessage } from "./dialog-message.js";
 import type { RadioSerialConfig } from "./serial-config.js";
@@ -22,6 +23,10 @@ export interface Radio {
   memoryConfig: RadioMemoryConfig;
   serialConfig: RadioSerialConfig;
   readMemory: RadioProtocolStep[];
+  /**
+   * Write protocol steps. An empty array means read-only: the driver throws `ReadOnlyDriverError` on write
+   * (see ham-radio-driver).
+   */
   writeMemory: RadioProtocolStep[];
   /**
    * Optional cleanup exchanges after a failed or cancelled read/write. Not run on success;
@@ -37,4 +42,10 @@ export interface Radio {
    * May be an inline map or a path/$ref resolved by the registry/module.
    */
   memoryMap?: RadioMemoryMap | { $ref: string };
+  /** When set, wraps every exchange and chunked read/write payload (see ADR 0014). */
+  framing?: RadioFraming;
+  /** Per-session token for `$session` on framed radios. */
+  session?: RadioSession;
+  /** Checked before the first memory step; requires a matching `extract` on an earlier exchange. */
+  firmware?: RadioFirmwareRule;
 }

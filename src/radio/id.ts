@@ -10,4 +10,6 @@ export interface RadioId {
   model: RadioModelId;
   name: string;
   manufacturer: string;
+  /** Optional catalog grouping for several firmware-specific configs (same hardware family). */
+  family?: string;
 }

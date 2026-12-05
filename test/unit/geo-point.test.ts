@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
+import type { GeoPoint } from "../../dist/index.js";
 import {
-  GeoPoint,
   MAX_LATITUDE,
   MAX_LONGITUDE,
   MIN_LATITUDE,

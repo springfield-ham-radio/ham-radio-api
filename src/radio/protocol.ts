@@ -1,3 +1,4 @@
+import type { RadioIntegerType } from "./framing.js";
 import type { RadioMemorySegment } from "./memory-segment.js";
 
 /**
@@ -6,7 +7,15 @@ import type { RadioMemorySegment } from "./memory-segment.js";
  * - number 0–255: literal byte
  * - hex string such as `"0x50"`: literal byte
  * - single-character string such as `"S"`: ASCII opcode
- * - placeholder: `"$address"`, `"$block"`, `"$chunkSize"`, `"$length"`, `"$data"`
+ * - `"$data"`: current chunk payload
+ * - placeholders: `"$address"`, `"$block"`, `"$chunkSize"`, `"$length"`, `"$session"`
+ * - typed placeholders: `"$length:u16le+8"`, `"$address:u24le"` (optional `:type` and signed `+n` / `-n` offset)
+ * - extracted session values: `"$var.<name>"` with optional type suffix
+ *
+ * Untyped `$length`, `$chunkSize` and `$address` keep legacy widths (1 byte and `memoryConfig.addressSize`).
+ *
+ * In `expect`, a typed `$length` (for example `$length:u16le+4`) is read from the reply and sets how many
+ * bytes `$data` covers; it is not compared to the planned chunk length. A later untyped `$length` token must agree.
  */
 export type RadioByteToken = number | string;
 
@@ -25,14 +34,99 @@ export interface RadioExpectUntil {
 }
 
 /**
+ * Match the start of a decoded payload whose total length is not fixed (for example a hello version field).
+ * Requires config-level `RadioFraming`; use only on framed steps.
+ */
+export interface RadioExpectPrefix {
+  prefix: RadioByteToken[];
+}
+
+/**
  * Expected serial reply for an exchange.
  *
  * - token: exact 1-byte match (ACK)
  * - token array: exact multi-byte match, or a framed reply with `$` placeholders
  * - `{ bytes: N }`: any N bytes
  * - `{ until: token }`: variable-length reply ending at the delimiter (the delimiter is not included)
+ * - `{ prefix: tokens }`: payload must start with the given tokens (framed links only)
  */
-export type RadioExpect = RadioByteToken | RadioByteToken[] | RadioExpectBytes | RadioExpectUntil;
+export type RadioExpect =
+  | RadioByteToken
+  | RadioByteToken[]
+  | RadioExpectBytes
+  | RadioExpectUntil
+  | RadioExpectPrefix;
+
+/**
+ * Slice of a decoded exchange payload stored for the rest of the session (`$var.<name>`).
+ * When `length` is omitted, bytes from `offset` through the end of the decoded payload are stored.
+ */
+export interface RadioExtract {
+  offset: number;
+  length?: number;
+  type: "ascii" | "bytes" | "hex" | RadioIntegerType;
+  trim?: "nul";
+}
+
+/**
+ * Re-send policy for an exchange or chunked read/write step.
+ * `attempts` is the total number of tries (not retries-after-first); the driver makes a single attempt when `retry` is omitted.
+ */
+export interface RadioRetry {
+  attempts: number;
+  delayMs?: number;
+  on?: ("timeout" | "mismatch")[];
+}
+
+export interface RadioFailWhen {
+  prefix: RadioByteToken[];
+  message: string;
+}
+
+/** Per-chunk read-back after an accepted write (when enabled by `RadioWriteOptions.verify`). */
+export interface RadioWriteVerify {
+  send: RadioByteToken[];
+  expect: RadioExpect;
+  timeout?: number;
+}
+
+export type RadioFirmwareMatch =
+  | { exact: string[] }
+  | { prefix: string | string[] }
+  | {
+      regex: string;
+      /**
+       * When set, the `regex` must define a named `version` capture group compared against this semver range.
+       */
+      semver?: string;
+    };
+
+/**
+ * Firmware gate checked before the first memory step. Requires a matching exchange `extract` earlier in the same phase.
+ * Default mismatch behaviour when `onMismatch` is omitted: read warns, write refuses.
+ */
+export interface RadioFirmwareRule {
+  variable: string;
+  label: string;
+  match: RadioFirmwareMatch;
+  onMismatch?: {
+    write?: "refuse";
+    read?: "refuse" | "warn" | "allow";
+  };
+  message?: string;
+}
+
+/**
+ * Session token emitted as `$session` for every send in a read or write run.
+ */
+export interface RadioSession {
+  token: {
+    length: number;
+    value: "random" | RadioByteToken[];
+  };
+  /** Programming-mode idle limit; used for retry budgeting (not a hard engine timeout). */
+  idleTimeoutMs?: number;
+}
 
 /**
  * Packer that converts live CAT replies into a logical memory-map record.
@@ -55,10 +149,9 @@ export interface RadioCatMemoryConfig {
 }
 
 /**
- * One serial exchange: send bytes and/or wait for a reply, and/or change baud.
- * At least one of `send`, `expect`, or `setBaudRate` must be present.
+ * Serial exchange without session `extract`, `retry` or `failWhen` (per-chunk ack sub-exchanges and `RadioOnError` cleanup).
  */
-export interface RadioExchange {
+export interface RadioProtocolExchangeStep {
   description?: string;
   send?: RadioByteToken[];
   expect?: RadioExpect;
@@ -72,11 +165,25 @@ export interface RadioExchange {
    * enters programming at 9600 then transfers at 57600.
    */
   setBaudRate?: number;
+  /** When false, send and receive raw bytes (default uses config `framing` when present). */
+  framed?: boolean;
+}
+
+/**
+ * One serial exchange: send bytes and/or wait for a reply, and/or change baud.
+ * At least one of `send`, `expect`, or `setBaudRate` must be present.
+ * `extract`, `retry` and `failWhen` are limited to top-level exchange steps, not `read.ack` or `onError` cleanup.
+ */
+export interface RadioExchange extends RadioProtocolExchangeStep {
+  /** Exchange-only: copy slices of the decoded payload into `var.<name>`. */
+  extract?: Record<string, RadioExtract>;
+  retry?: RadioRetry;
+  failWhen?: RadioFailWhen[];
 }
 
 /**
  * Chunked memory read: repeat an exchange across named segments.
- * `$data` in `expect` is captured into the memory buffer.
+ * `$data` in `expect` is stored into the memory buffer.
  * Optional `ack` is a second exchange after each chunk (for example an ACK).
  * Optional `delay` is milliseconds to wait after each accepted chunk (Kenwood
  * TM-D710A clone at 57600 needs this so the next `R` does not outrun the radio).
@@ -92,10 +199,12 @@ export interface RadioReadStep {
     segments: string[];
     send: RadioByteToken[];
     expect: RadioExpect;
-    ack?: RadioExchange;
+    ack?: RadioProtocolExchangeStep;
     timeout?: number;
     delay?: number;
     ready?: RadioByteToken;
+    framed?: boolean;
+    retry?: RadioRetry;
   };
 }
 
@@ -106,6 +215,8 @@ export interface RadioReadStep {
  * Optional `chunkSize` overrides `memoryConfig.chunkSize` (UV-5R clone writes 16-byte blocks).
  * Optional `delay` is milliseconds to wait after each accepted block (UV-5R clone waits 50ms).
  * Optional `skip` lists inclusive radio-address ranges that must not be uploaded.
+ * Optional `alignment` requires chunk start and length to be multiples of that value.
+ * Optional `verify` re-reads each chunk when the caller enables verify (see `RadioWriteOptions`).
  */
 export interface RadioWriteStep {
   description?: string;
@@ -117,6 +228,10 @@ export interface RadioWriteStep {
     chunkSize?: number;
     delay?: number;
     skip?: RadioMemorySegment[];
+    framed?: boolean;
+    retry?: RadioRetry;
+    verify?: RadioWriteVerify;
+    alignment?: number;
   };
 }
 
@@ -137,12 +252,6 @@ export interface RadioCatWriteStep {
 }
 
 export type RadioProtocolStep = RadioExchange | RadioReadStep | RadioWriteStep | RadioCatReadStep | RadioCatWriteStep;
-
-/**
- * Exchange-only protocol steps (`send`, `expect`, `setBaudRate`, `delay`, `timeout`).
- * Used for {@link RadioOnError} cleanup lists, which must not include read, write, or CAT loop steps.
- */
-export type RadioProtocolExchangeStep = RadioExchange;
 
 /**
  * Optional cleanup exchanges keyed by memory operation. The driver runs the matching list

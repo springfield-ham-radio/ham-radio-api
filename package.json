@@ -22,7 +22,7 @@
     "test": "vitest run",
     "commitlint": "commitlint --edit",
     "format": "oxfmt",
-    "lint": "oxlint",
+    "lint": "oxlint && tsc -p tsconfig.test.json",
     "lint:fix": "oxlint --fix --fix-suggestions",
     "release": "semantic-release",
     "prepare": "husky && yarn build"
