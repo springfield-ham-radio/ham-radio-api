@@ -1,3 +1,9 @@
+## [18.8.0](https://github.com/springfield-ham-radio/ham-radio-api/compare/v18.7.0...v18.8.0) (2026-12-05)
+
+### Features
+
+* **protocol:** add framing, firmware gate, extract and write options types ([#47](https://github.com/springfield-ham-radio/ham-radio-api/issues/47)) ([0f9565d](https://github.com/springfield-ham-radio/ham-radio-api/commit/0f9565dda4d7899368fea56c7a1d54ee341288b8))
+
 ## [18.7.0](https://github.com/springfield-ham-radio/ham-radio-api/compare/v18.6.0...v18.7.0) (2026-12-02)
 
 ### Features
