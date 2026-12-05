@@ -1,8 +1,5 @@
-// oxlint-disable-next-line no-unused-vars -- TSDoc {@link RadioFraming}
-import type { RadioFraming, RadioIntegerType } from "./framing.js";
+import type { RadioIntegerType } from "./framing.js";
 import type { RadioMemorySegment } from "./memory-segment.js";
-// oxlint-disable-next-line no-unused-vars -- TSDoc {@link RadioWriteOptions}
-import type { RadioWriteOptions } from "./session-info.js";
 
 /**
  * A byte in a send or expect array.
@@ -38,7 +35,7 @@ export interface RadioExpectUntil {
 
 /**
  * Match the start of a decoded payload whose total length is not fixed (for example a hello version field).
- * Requires config-level {@link RadioFraming}; use only on framed steps.
+ * Requires config-level `RadioFraming`; use only on framed steps.
  */
 export interface RadioExpectPrefix {
   prefix: RadioByteToken[];
@@ -73,7 +70,7 @@ export interface RadioExtract {
 
 /**
  * Re-send policy for an exchange or chunked read/write step.
- * `attempts` is the total number of tries (not retries-after-first); default is a single attempt when omitted.
+ * `attempts` is the total number of tries (not retries-after-first); the driver makes a single attempt when `retry` is omitted.
  */
 export interface RadioRetry {
   attempts: number;
@@ -86,7 +83,7 @@ export interface RadioFailWhen {
   message: string;
 }
 
-/** Per-chunk read-back after an accepted write (when enabled by {@link RadioWriteOptions.verify}). */
+/** Per-chunk read-back after an accepted write (when enabled by `RadioWriteOptions.verify`). */
 export interface RadioWriteVerify {
   send: RadioByteToken[];
   expect: RadioExpect;
@@ -152,7 +149,7 @@ export interface RadioCatMemoryConfig {
 }
 
 /**
- * Serial exchange without session `extract`, `retry` or `failWhen` (per-chunk ack sub-exchanges and {@link RadioOnError} cleanup).
+ * Serial exchange without session `extract`, `retry` or `failWhen` (per-chunk ack sub-exchanges and `RadioOnError` cleanup).
  */
 export interface RadioProtocolExchangeStep {
   description?: string;
@@ -219,7 +216,7 @@ export interface RadioReadStep {
  * Optional `delay` is milliseconds to wait after each accepted block (UV-5R clone waits 50ms).
  * Optional `skip` lists inclusive radio-address ranges that must not be uploaded.
  * Optional `alignment` requires chunk start and length to be multiples of that value.
- * Optional `verify` re-reads each chunk when the caller enables verify (see {@link RadioWriteOptions}).
+ * Optional `verify` re-reads each chunk when the caller enables verify (see `RadioWriteOptions`).
  */
 export interface RadioWriteStep {
   description?: string;

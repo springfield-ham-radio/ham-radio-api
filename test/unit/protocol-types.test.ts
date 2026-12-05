@@ -237,6 +237,15 @@ const kenwoodStyle: Radio = {
         expect: 0x06,
       },
     },
+    {
+      catWrite: {
+        segment: "channels",
+        count: 16,
+        recordSize: 32,
+        pack: "kenwood-th-f6",
+        timeout: 2000,
+      },
+    },
   ],
   onError: {
     readMemory: [{ setBaudRate: 57600 }, { send: ["E"] }],
@@ -249,12 +258,6 @@ function assertFirmwareRule(rule: RadioFirmwareRule) {
 }
 
 describe("protocol framing types", () => {
-  it("types Quansheng, Baofeng and Kenwood-shaped configs as Radio", () => {
-    expectTypeOf(quanshengStockRadio).toMatchTypeOf<Radio>();
-    expectTypeOf(legacyBaofengStyle).toMatchTypeOf<Radio>();
-    expectTypeOf(kenwoodStyle).toMatchTypeOf<Radio>();
-  });
-
   it("accepts a Quansheng stock config with framing, extract and firmware gate", () => {
     expect(quanshengStockRadio.framing?.layout).toHaveLength(5);
     expect(quanshengStockRadio.writeMemory).toHaveLength(0);

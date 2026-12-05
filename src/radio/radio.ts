@@ -25,7 +25,7 @@ export interface Radio {
   readMemory: RadioProtocolStep[];
   /**
    * Write protocol steps. An empty array means read-only: the driver throws `ReadOnlyDriverError` on write
-   * (see ham-radio-driver), even when a module omits `capabilities.memoryWrite`.
+   * (see ham-radio-driver).
    */
   writeMemory: RadioProtocolStep[];
   /**

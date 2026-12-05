@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import type { GeoPoint } from "../../src/station/geo-point.js";
+import type { GeoPoint } from "../../dist/index.js";
 import {
   MAX_LATITUDE,
   MAX_LONGITUDE,
   MIN_LATITUDE,
   MIN_LONGITUDE,
   isGeoPoint,
-} from "../../src/station/geo-point.js";
+} from "../../dist/index.js";
 
 describe("GeoPoint", () => {
   it("should expose WGS84 latitude and longitude bounds", () => {
