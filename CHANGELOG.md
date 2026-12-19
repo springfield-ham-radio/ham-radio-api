@@ -1,3 +1,9 @@
+## [18.10.0](https://github.com/springfield-ham-radio/ham-radio-api/compare/v18.9.1...v18.10.0) (2026-12-19)
+
+### Features
+
+* add optional DCS polarity to RadioTone ([#52](https://github.com/springfield-ham-radio/ham-radio-api/issues/52)) ([b0b151c](https://github.com/springfield-ham-radio/ham-radio-api/commit/b0b151c5c0d4ab9d7ddc3b40044a575ebacf69d1)), references [springfield-ham-radio/ham-radio-ui#378](https://github.com/springfield-ham-radio/ham-radio-ui/issues/378)
+
 ## [18.9.1](https://github.com/springfield-ham-radio/ham-radio-api/compare/v18.9.0...v18.9.1) (2026-12-05)
 
 ### Bug Fixes
