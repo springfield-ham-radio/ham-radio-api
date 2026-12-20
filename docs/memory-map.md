@@ -14,6 +14,7 @@ Kenwood drivers set this on the field `ui` object. Omit `section` when the setti
 | --- | --- |
 | `ui.group` | Settings group id. Matches `RadioMemoryMapGroup.id` when groups are declared. |
 | `ui.subgroup` | Panel section id. Matches `RadioMemoryMapSubgroup.id` on the parent group. |
+| `ui.profileId` | Profile id. Matches `RadioMemoryMapProfile.id` when profiles are declared. |
 | `ui.menu` | Numbered front-panel item (`number`, optional `code` such as `SQL`). |
 | `ui.section` | Menu group name used for grouping. Numbers are not shown. |
 | `ui.sectionOrder` | Order of those section groups. Lower values come first. |
@@ -162,6 +163,33 @@ Example (UV-K5-style channel record):
 
 Maps without `splitTones` stay valid and behave as before. Schemas that mirror `RadioMemoryMapChannelBindings` should accept optional `splitTones` with required `receive`, `transmit`, `ctcss`, and `dcs`.
 
+## Memory-map profiles (`profiles`, `ui.profileId`)
+
+Optional `profiles` on `RadioMemoryMap` names slot banks such as Kenwood programmable memories. Each `RadioMemoryMapProfile` has `id`, `label`, `structs` (struct ids scoped to that profile), and `slots` (display labels per 0-based index, for example `["PM0 (OFF)", "PM1", ...]`). Optional `activeField` is a field path whose decoded value is the 0-based index of the radio's active slot (for example `"block1.pmrecall"`). Optional `nameSource` points at a parallel name table: `struct`, `field`, and `startIndex` (for example `pmNames[0]` with `startIndex: 1` labels slot 1 = `PM1`).
+
+Fields that belong to a profile set optional `ui.profileId` to that profile's `id`. Omit `profiles` and `ui.profileId` when the map has no slot banks. Existing maps stay valid. EEPROM layout is unchanged.
+
+```json
+{
+  "profiles": [
+    {
+      "id": "pm",
+      "label": "Programmable Memory",
+      "structs": ["pm", "pmNames"],
+      "slots": ["PM0 (OFF)", "PM1", "PM2"],
+      "activeField": "block1.pmrecall",
+      "nameSource": {
+        "struct": "pmNames",
+        "field": "pmname",
+        "startIndex": 1
+      }
+    }
+  ]
+}
+```
+
+Schemas that mirror `RadioMemoryMap` should accept optional `profiles` as an array of objects with required `id`, `label`, `structs`, and `slots`, plus optional `activeField` and `nameSource`. Schemas that mirror `RadioMemoryMapFieldUi` should accept optional string `profileId` and should not require it.
+
 ## Versioning
 
-Adding `ui.section`, `ui.sectionOrder`, string `choices`, `ui.scale` / `ui.unit` / `ui.step`, `integer.scale`, and `splitTones` are compatible type changes. A `feat` commit releases a minor version. You do not need to raise `minApiVersion` for maps that omit the fields.
+Adding `ui.section`, `ui.sectionOrder`, string `choices`, `ui.scale` / `ui.unit` / `ui.step`, `integer.scale`, `splitTones`, `profiles`, and `ui.profileId` are compatible type changes. A `feat` commit releases a minor version. You do not need to raise `minApiVersion` for maps that omit the fields.
