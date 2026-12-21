@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type {
+  RadioMemoryMap,
   RadioMemoryMapChannelBindings,
   RadioMemoryMapField,
   RadioMemoryMapFieldUi,
+  RadioMemoryMapProfile,
   RadioMemoryMapValueKind,
 } from "../../dist/index.js";
 
@@ -241,5 +243,103 @@ describe("RadioMemoryMapChannelBindings", () => {
     expect(labels[0]).toBe("L0");
     expect(labels.at(-1)).toBe("Pri");
     expect(start + labels.length - 1).toBe(1006);
+  });
+});
+
+describe("RadioMemoryMapFieldUi.profileId", () => {
+  it("should accept a profile id on ui", () => {
+    const field = fieldUi({
+      group: "settings",
+      label: "PM recall",
+      widget: "integer",
+      profileId: "pm",
+    });
+
+    expect(field.ui?.profileId).toBe("pm");
+  });
+
+  it("should allow ui without a profile id", () => {
+    const field = fieldUi({
+      group: "settings",
+      label: "Squelch",
+      widget: "integer",
+    });
+
+    expect(field.ui?.profileId).toBeUndefined();
+  });
+
+  it("should keep profileId off the field itself", () => {
+    const field = fieldUi({
+      group: "settings",
+      label: "PM name",
+      widget: "text",
+      profileId: "pm",
+    });
+
+    expect(field).not.toHaveProperty("profileId");
+    expect(field.ui).toHaveProperty("profileId", "pm");
+  });
+});
+
+describe("RadioMemoryMap.profiles", () => {
+  const pmProfile: RadioMemoryMapProfile = {
+    id: "pm",
+    label: "Programmable Memory",
+    structs: ["pm", "pmNames"],
+    slots: ["PM0 (OFF)", "PM1", "PM2"],
+    activeField: "block1.pmrecall",
+    nameSource: {
+      struct: "pmNames",
+      field: "pmname",
+      startIndex: 1,
+    },
+  };
+
+  it("should accept a map without profiles", () => {
+    const map: RadioMemoryMap = {
+      structs: [],
+    };
+
+    expect(map.profiles).toBeUndefined();
+  });
+
+  it("should accept programmable-memory profiles with slot labels and nameSource", () => {
+    const map: RadioMemoryMap = {
+      structs: [],
+      profiles: [pmProfile],
+    };
+
+    expect(map.profiles).toHaveLength(1);
+    expect(map.profiles?.[0]?.id).toBe("pm");
+    expect(map.profiles?.[0]?.slots[0]).toBe("PM0 (OFF)");
+    expect(map.profiles?.[0]?.activeField).toBe("block1.pmrecall");
+    expect(map.profiles?.[0]?.nameSource?.startIndex).toBe(1);
+  });
+
+  it("should allow a profile without activeField or nameSource", () => {
+    const profile: RadioMemoryMapProfile = {
+      id: "pm",
+      label: "Programmable Memory",
+      structs: ["pm"],
+      slots: ["PM0 (OFF)", "PM1"],
+    };
+
+    expect(profile.activeField).toBeUndefined();
+    expect(profile.nameSource).toBeUndefined();
+  });
+
+  it("requires slots on a profile", () => {
+    const profileMissingSlots = {
+      id: "pm",
+      label: "Programmable Memory",
+      structs: ["pm"],
+    };
+
+    // @ts-expect-error profile requires slots
+    const badProfile: RadioMemoryMapProfile = {
+      ...profileMissingSlots,
+    };
+
+    void badProfile;
   });
 });

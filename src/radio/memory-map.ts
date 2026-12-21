@@ -204,6 +204,11 @@ export interface RadioMemoryMapFieldUi {
    * Ignored when omitted; UIs may fall back to a default for the widget type.
    */
   step?: number;
+  /**
+   * Optional profile id. Matches {@link RadioMemoryMapProfile.id} when profiles are declared.
+   * EEPROM layout is unchanged.
+   */
+  profileId?: string;
 }
 
 /**
@@ -349,6 +354,38 @@ export interface RadioMemoryMapChannelBindings {
 }
 
 /**
+ * Optional source of per-slot display names from a parallel name struct.
+ * `pmNames[0]` with `startIndex: 1` labels slot 1 (`PM1`).
+ */
+export interface RadioMemoryMapProfileNameSource {
+  /** Struct id of the name table, e.g. `"pmNames"`. */
+  struct: string;
+  /** Field id within the name struct, e.g. `"pmname"`. */
+  field: string;
+  /** First slot index that this name table labels, e.g. `1`. */
+  startIndex: number;
+}
+
+/**
+ * Named memory-map profile that scopes structs and slot labels
+ * (for example Kenwood programmable memories).
+ */
+export interface RadioMemoryMapProfile {
+  /** Profile id, e.g. `"pm"`. */
+  id: string;
+  /** Display label, e.g. `"Programmable Memory"`. */
+  label: string;
+  /** Struct ids scoped to this profile. */
+  structs: string[];
+  /** Display labels per 0-based index, e.g. `["PM0 (OFF)", "PM1", ...]`. */
+  slots: string[];
+  /** Field path holding the 0-based index of the radio's active slot, e.g. `"block1.pmrecall"`. */
+  activeField?: string;
+  /** Optional parallel name table for slot labels. */
+  nameSource?: RadioMemoryMapProfileNameSource;
+}
+
+/**
  * Complete memory-map definition for a radio model's settings and channels.
  */
 export interface RadioMemoryMap {
@@ -364,4 +401,9 @@ export interface RadioMemoryMap {
   structs: RadioMemoryMapStruct[];
   /** Optional projection from channel structs into RadioProgram.channels. */
   channelBindings?: RadioMemoryMapChannelBindings;
+  /**
+   * Optional named profiles that scope structs and slot labels.
+   * Fields with `ui.profileId` matching a profile `id` belong to that profile.
+   */
+  profiles?: RadioMemoryMapProfile[];
 }
