@@ -19,6 +19,10 @@ export interface Radio {
    * Optional setup text for HamBench **Write to Radio** (plain text; see `RadioDialogMessage`).
    */
   writeMessage?: RadioDialogMessage;
+  /**
+   * Optional setup text for HamBench **CAT** connect (plain text; see `RadioDialogMessage`).
+   */
+  catMessage?: RadioDialogMessage;
   settingsSchema: RadioSchema;
   memoryConfig: RadioMemoryConfig;
   serialConfig: RadioSerialConfig;

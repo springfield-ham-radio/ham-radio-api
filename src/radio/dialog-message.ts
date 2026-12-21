@@ -4,14 +4,14 @@ import type { ValidationResult } from "./validation.js";
 export type RadioDialogSeverity = "info" | "warning";
 
 /**
- * Optional setup text shown in HamBench before a memory read or write.
- * Radio modules set this on the driver config JSON (`readMessage` / `writeMessage`).
+ * Optional setup text shown in HamBench before a memory read or write, or a CAT connect.
+ * Radio modules set this on the driver config JSON (`readMessage` / `writeMessage` / `catMessage`).
  */
 export interface RadioDialogMessage {
   /** Short alert title (plain text). */
   title: string;
-  /** Alert body (plain text; newlines are line breaks). */
-  body: string;
+  /** Alert body (plain text; newlines are line breaks). Omit for a title-only alert. */
+  body?: string;
   /**
    * Visual weight in HamBench. Omit for `info`.
    */
@@ -40,7 +40,7 @@ function hasDisallowedControlCharacters(text: string): boolean {
 }
 
 /**
- * Validate an optional `readMessage` or `writeMessage` value from a radio config.
+ * Validate an optional `readMessage`, `writeMessage`, or `catMessage` value from a radio config.
  * `undefined` is valid (field omitted).
  */
 export function validateRadioDialogMessage(fieldPath: string, value: unknown): ValidationResult {
@@ -70,9 +70,9 @@ export function validateRadioDialogMessage(fieldPath: string, value: unknown): V
     }
   }
 
-  if (typeof record.body !== "string") {
+  if (record.body !== undefined && typeof record.body !== "string") {
     errors.push(`${fieldPath}.body must be a string`);
-  } else {
+  } else if (typeof record.body === "string") {
     const body = record.body.trim();
 
     if (body.length === 0) {

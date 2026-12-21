@@ -1,31 +1,32 @@
 # Radio read/write dialog messages
 
-Radio module configs (`configs/<model>.json`) may include optional setup text that HamBench shows in **Read from Radio** and **Write to Radio** before the user picks a serial port.
+Radio module configs (`configs/<model>.json`) may include optional setup text (for example, cable or port hints) that HamBench shows in **Read from Radio**, **Write to Radio**, and **CAT** connect before the user picks a serial port.
 
 ## Fields
 
-Both fields are optional on `Radio`:
+All three fields are optional on `Radio`:
 
-| Field | When shown |
-| --- | --- |
-| `readMessage` | Read from Radio (saved radio and direct read) |
-| `writeMessage` | Write to Radio |
+| Field          | When shown                                    |
+| -------------- | --------------------------------------------- |
+| `readMessage`  | Read from Radio (saved radio and direct read) |
+| `writeMessage` | Write to Radio                                |
+| `catMessage`   | CAT connect                                   |
 
-Use separate fields so a module can warn on write only. When read and write need the same copy, duplicate the object in JSON.
+Use separate fields so a module can warn on write only. When several dialogs need the same copy, duplicate the object in JSON.
 
 ## Shape
 
 ```ts
 interface RadioDialogMessage {
   title: string;
-  body: string;
+  body?: string; // omit for a title-only alert
   severity?: "info" | "warning"; // omit for info
 }
 ```
 
 - **Plain text only** — no markdown or HTML. Newlines in `body` are line breaks in the UI.
 - **`title`** — trimmed length 1–80 characters (`RADIO_DIALOG_MESSAGE_TITLE_MAX_LENGTH`).
-- **`body`** — trimmed length 1–600 characters (`RADIO_DIALOG_MESSAGE_BODY_MAX_LENGTH`). Tab and newline are allowed; other control characters are not.
+- **`body`** — optional. Omit it for a title-only alert. When present, trimmed length 1–600 characters (`RADIO_DIALOG_MESSAGE_BODY_MAX_LENGTH`); an empty or whitespace-only string is invalid. Tab and newline are allowed; other control characters are not.
 - **`severity`** — `info` (default) or `warning`.
 
 Example:
@@ -41,6 +42,9 @@ Example:
     "title": "Set Menu 9 to PC",
     "body": "Menu 9 (SP/MIC JACK) must be PC before the radio answers the computer.",
     "severity": "info"
+  },
+  "catMessage": {
+    "title": "Connect the USB cable to the rear CAT port"
   }
 }
 ```
