@@ -1,3 +1,9 @@
+## [18.11.0](https://github.com/springfield-ham-radio/ham-radio-api/compare/v18.10.0...v18.11.0) (2026-12-21)
+
+### Features
+
+* add RadioMemoryMapProfile and profileId types ([#53](https://github.com/springfield-ham-radio/ham-radio-api/issues/53)) ([fe89175](https://github.com/springfield-ham-radio/ham-radio-api/commit/fe89175c50daa01520bb688005c5a31962638cf2))
+
 ## [18.10.0](https://github.com/springfield-ham-radio/ham-radio-api/compare/v18.9.1...v18.10.0) (2026-12-19)
 
 ### Features
