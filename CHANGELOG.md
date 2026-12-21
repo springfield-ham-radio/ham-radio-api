@@ -1,3 +1,9 @@
+## [18.12.0](https://github.com/springfield-ham-radio/ham-radio-api/compare/v18.11.0...v18.12.0) (2026-12-21)
+
+### Features
+
+* optional dialog message body and Radio catMessage ([#59](https://github.com/springfield-ham-radio/ham-radio-api/issues/59)) ([6983372](https://github.com/springfield-ham-radio/ham-radio-api/commit/6983372010883410be49f48a30efcefe7fdefeeb))
+
 ## [18.11.0](https://github.com/springfield-ham-radio/ham-radio-api/compare/v18.10.0...v18.11.0) (2026-12-21)
 
 ### Features
