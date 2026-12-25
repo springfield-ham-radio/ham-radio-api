@@ -240,6 +240,17 @@ export interface RadioMemoryMapEmptyWhen {
   equals: number;
 }
 
+/** Display metadata for a struct in the Driver tab Settings rail. EEPROM layout is unchanged. */
+export interface RadioMemoryMapStructUi {
+  /** Human-readable struct name, e.g. "Radio settings". Falls back to the struct id when absent. */
+  label?: string;
+  /**
+   * Settings rail group id: "radio", "dtmf", "repeater", "pm", "aprs", "sky" or "other".
+   * When absent, the UI groups by struct id prefix.
+   */
+  group?: string;
+}
+
 /**
  * A named struct at a radio EEPROM seek address.
  * Fields are laid out sequentially from `seek`.
@@ -269,6 +280,8 @@ export interface RadioMemoryMapStruct {
    * (Chirp-like channel clear). Defaults to false.
    */
   clearEmpty?: boolean;
+  /** Optional display metadata (Driver tab Settings rail). */
+  ui?: RadioMemoryMapStructUi;
 }
 
 /**
