@@ -5,6 +5,8 @@ import type {
   RadioMemoryMapField,
   RadioMemoryMapFieldUi,
   RadioMemoryMapProfile,
+  RadioMemoryMapStruct,
+  RadioMemoryMapStructUi,
   RadioMemoryMapValueKind,
 } from "../../dist/index.js";
 
@@ -341,5 +343,44 @@ describe("RadioMemoryMap.profiles", () => {
     };
 
     void badProfile;
+  });
+});
+
+describe("RadioMemoryMapStruct.ui", () => {
+  it("should accept a struct with display label and group", () => {
+    const ui: RadioMemoryMapStructUi = { label: "Radio settings", group: "radio" };
+    const struct: RadioMemoryMapStruct = {
+      id: "settings",
+      seek: "0x0E20",
+      fields: [],
+      ui,
+    };
+
+    expect(struct.ui?.label).toBe("Radio settings");
+    expect(struct.ui?.group).toBe("radio");
+  });
+
+  it("should allow a struct without ui", () => {
+    const struct: RadioMemoryMapStruct = {
+      id: "settings",
+      seek: "0x0E20",
+      fields: [],
+    };
+
+    expect(struct.ui).toBeUndefined();
+  });
+
+  it("should keep display metadata on ui", () => {
+    const struct: RadioMemoryMapStruct = {
+      id: "settings",
+      seek: "0x0E20",
+      fields: [],
+      ui: { label: "Radio settings", group: "radio" },
+    };
+
+    expect(struct).not.toHaveProperty("label");
+    expect(struct).not.toHaveProperty("group");
+    expect(struct.ui).toHaveProperty("label", "Radio settings");
+    expect(struct.ui).toHaveProperty("group", "radio");
   });
 });
