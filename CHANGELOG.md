@@ -1,3 +1,9 @@
+## [18.13.0](https://github.com/springfield-ham-radio/ham-radio-api/compare/v18.12.0...v18.13.0) (2026-12-25)
+
+### Features
+
+* **memory-map:** add optional ui display metadata on RadioMemoryMapStruct ([#63](https://github.com/springfield-ham-radio/ham-radio-api/issues/63)) ([0ef60f8](https://github.com/springfield-ham-radio/ham-radio-api/commit/0ef60f818a5f317260baad49d122a2018bd5281d))
+
 ## [18.12.0](https://github.com/springfield-ham-radio/ham-radio-api/compare/v18.11.0...v18.12.0) (2026-12-21)
 
 ### Features
