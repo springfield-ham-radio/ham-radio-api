@@ -55,6 +55,8 @@ Example:
 
 ## Versioning
 
-Adding messages to an existing driver is a compatible config change. Bump the per-config `version` per [ADR 0006](https://springfield-ham-radio.github.io/ham-radio-docs/developer/adr/0006-per-driver-config-semver.html) (typically minor). You do not need to raise `minApiVersion` for dialog text alone.
+Adding messages to an existing driver is a compatible config change. Bump the per-config `version` per [ADR 0006](https://springfield-ham-radio.github.io/ham-radio-docs/developer/adr/0006-per-driver-config-semver.html) (typically minor).
+
+`ham-radio-api` 18.11.0 and earlier require `body` to be a non-empty string, so they reject title-only dialog messages (omitting `body`). Title-only dialog messages require `minApiVersion` of at least `18.12.0`. `catMessage` also requires `minApiVersion` of at least `18.12.0`.
 
 Types ship in `@springfield/ham-radio-api` (`Radio`, `RadioDialogMessage`, `RadioDialogSeverity`).
