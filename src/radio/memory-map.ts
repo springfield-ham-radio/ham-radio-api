@@ -2,7 +2,8 @@
  * JSON memory-map DSL: describes how radio EEPROM bytes map to settings
  * without a radio-specific TypeScript decoder.
  *
- * Addresses are radio EEPROM addresses (not Chirp image offsets).
+ * Addresses are radio EEPROM addresses (not Chirp image offsets), except when
+ * `pageTable` is set: every `seek` and `countFrom` is then a logical address.
  */
 
 /** Scalar JSON values stored in decoded settings. */
@@ -126,6 +127,15 @@ export type RadioMemoryMapValueKind =
        */
       kind: "dcs-index";
       values: number[];
+    }
+  | {
+      /**
+       * Baofeng DM-32UV-style tone word on a u16 (low byte first).
+       * `FF FF` or `00 00` → none; high `< 0x80` → CTCSS (tenths Hz, 4 BCD digits);
+       * `0x80–0xBF` → DCS normal; `0xC0–0xFE` → DCS inverted (`polarity: "R"`).
+       * Invalid BCD digits decode as none. Decode only for now.
+       */
+      kind: "bcd-tone";
     };
 
 /** Warning banner shown at the top of a settings group in the UI. */
@@ -233,11 +243,13 @@ export interface RadioMemoryMapField {
 }
 
 /**
- * When the first byte of a repeated struct instance equals `equals`,
- * the slot is treated as empty (Chirp: RX freq first byte 0xFF).
+ * Occupancy test for a repeated struct instance (Chirp: RX freq first byte 0xFF).
+ * The byte at `offset` (default 0) matching any value in `equals` marks the slot empty.
  */
 export interface RadioMemoryMapEmptyWhen {
-  equals: number;
+  /** Byte offset within the record (default 0). */
+  offset?: number;
+  equals: number | number[];
 }
 
 /** Display metadata for a struct in the Driver tab Settings rail. EEPROM layout is unchanged. */
@@ -251,13 +263,30 @@ export interface RadioMemoryMapStructUi {
   group?: string;
 }
 
+/** Record count and padding for the first group before regular `groupSize` / `groupPad` packing. */
+export interface RadioMemoryMapFirstGroup {
+  size: number;
+  pad: number;
+}
+
+/**
+ * Paged flash layout: tag byte at `tagOffset` in each `pageSize` page selects logical address.
+ * Decode only; encode leaves the image unchanged when set.
+ */
+export interface RadioMemoryMapPageTable {
+  /** `memoryConfig.segments` key holding the raw image bytes. */
+  segment: string;
+  pageSize: number;
+  tagOffset: number;
+}
+
 /**
  * A named struct at a radio EEPROM seek address.
  * Fields are laid out sequentially from `seek`.
  */
 export interface RadioMemoryMapStruct {
   id: string;
-  /** Radio EEPROM start address (number or hex string such as "0x0E20"). */
+  /** Start address (number or hex string such as "0x0E20"). Logical when `pageTable` is set. */
   seek: number | string;
   fields: RadioMemoryMapField[];
   /**
@@ -267,12 +296,22 @@ export interface RadioMemoryMapStruct {
   count?: number;
   stride?: number;
   /**
+   * Address of a little-endian u16 slot count; indices at or past the count decode as empty.
+   * Values above `count` are clamped to `count`.
+   */
+  countFrom?: number | string;
+  /**
    * When set with `groupPad`, instances are packed into groups of `groupSize`
    * records followed by `groupPad` padding bytes (Kenwood TH-D74: 6 × 40 + 16).
    */
   groupSize?: number;
   /** Padding bytes after each group of `groupSize` records. */
   groupPad?: number;
+  /**
+   * When set with `groupSize` and `groupPad`, the first group uses `size` records and `pad` bytes
+   * before the regular group packing continues.
+   */
+  firstGroup?: RadioMemoryMapFirstGroup;
   /** Occupancy rule for repeated structs (e.g. empty channel slots). */
   emptyWhen?: RadioMemoryMapEmptyWhen;
   /**
@@ -405,6 +444,8 @@ export interface RadioMemoryMap {
   /** Optional map version for tooling. */
   version?: string;
   description?: string;
+  /** Optional paged flash decode; logical seeks when set. Decode only for now. */
+  pageTable?: RadioMemoryMapPageTable;
   /**
    * Named settings groups for schema-driven forms.
    * Top-level groups are the Settings left nav. Nested `groups` are panel sections.

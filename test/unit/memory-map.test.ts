@@ -2,8 +2,11 @@ import { describe, expect, it } from "vitest";
 import type {
   RadioMemoryMap,
   RadioMemoryMapChannelBindings,
+  RadioMemoryMapEmptyWhen,
   RadioMemoryMapField,
   RadioMemoryMapFieldUi,
+  RadioMemoryMapFirstGroup,
+  RadioMemoryMapPageTable,
   RadioMemoryMapProfile,
   RadioMemoryMapStruct,
   RadioMemoryMapStructUi,
@@ -382,5 +385,126 @@ describe("RadioMemoryMapStruct.ui", () => {
     expect(struct).not.toHaveProperty("group");
     expect(struct.ui).toHaveProperty("label", "Radio settings");
     expect(struct.ui).toHaveProperty("group", "radio");
+  });
+});
+
+describe("RadioMemoryMap.pageTable", () => {
+  const pageTable: RadioMemoryMapPageTable = {
+    segment: "mainConfig",
+    pageSize: 4096,
+    tagOffset: 4095,
+  };
+
+  it("should accept a map with pageTable", () => {
+    const map: RadioMemoryMap = {
+      structs: [],
+      pageTable,
+    };
+
+    expect(map.pageTable?.segment).toBe("mainConfig");
+    expect(map.pageTable?.pageSize).toBe(4096);
+  });
+
+  it("should allow a map without pageTable", () => {
+    const map: RadioMemoryMap = { structs: [] };
+
+    expect(map.pageTable).toBeUndefined();
+  });
+
+  it("requires pageSize on pageTable", () => {
+    const missingPageSize = {
+      segment: "mainConfig",
+      tagOffset: 4095,
+    };
+
+    // @ts-expect-error pageTable requires pageSize
+    const bad: RadioMemoryMapPageTable = missingPageSize;
+
+    void bad;
+  });
+});
+
+describe("RadioMemoryMapStruct.firstGroup and countFrom", () => {
+  it("should accept firstGroup with groupSize and groupPad", () => {
+    const firstGroup: RadioMemoryMapFirstGroup = { size: 84, pad: 48 };
+    const struct: RadioMemoryMapStruct = {
+      id: "channels",
+      seek: "0x12010",
+      count: 4000,
+      stride: 48,
+      firstGroup,
+      groupSize: 85,
+      groupPad: 16,
+      fields: [],
+    };
+
+    expect(struct.firstGroup?.size).toBe(84);
+    expect(struct.groupPad).toBe(16);
+  });
+
+  it("requires pad on firstGroup", () => {
+    const missingPad = { size: 84 };
+
+    // @ts-expect-error firstGroup requires pad
+    const bad: RadioMemoryMapFirstGroup = missingPad;
+
+    void bad;
+  });
+
+  it("should accept countFrom as number or hex seek", () => {
+    const withNumber: RadioMemoryMapStruct = {
+      id: "channels",
+      seek: "0x12010",
+      countFrom: 0x12000,
+      fields: [],
+    };
+    const withHex: RadioMemoryMapStruct = {
+      id: "channels",
+      seek: "0x12010",
+      countFrom: "0x12000",
+      fields: [],
+    };
+
+    expect(withNumber.countFrom).toBe(0x12000);
+    expect(withHex.countFrom).toBe("0x12000");
+  });
+});
+
+describe("RadioMemoryMapEmptyWhen", () => {
+  it("should accept a single equals byte", () => {
+    const rule: RadioMemoryMapEmptyWhen = { equals: 0xff };
+
+    expect(rule.equals).toBe(0xff);
+    expect(rule.offset).toBeUndefined();
+  });
+
+  it("should accept offset with list equals", () => {
+    const rule: RadioMemoryMapEmptyWhen = { offset: 19, equals: [0, 255] };
+
+    expect(rule.offset).toBe(19);
+    expect(rule.equals).toEqual([0, 255]);
+  });
+
+  it("should accept list equals without offset", () => {
+    const rule: RadioMemoryMapEmptyWhen = { equals: [0, 255] };
+
+    expect(rule.equals).toEqual([0, 255]);
+  });
+
+  it("rejects non-numeric equals entries", () => {
+    const badEquals: RadioMemoryMapEmptyWhen = {
+      // @ts-expect-error equals must be bytes
+      equals: ["0"],
+    };
+
+    void badEquals;
+  });
+});
+
+describe("RadioMemoryMapValueKind bcd-tone", () => {
+  it("accepts bcd-tone on a field value", () => {
+    const value: RadioMemoryMapValueKind = { kind: "bcd-tone" };
+
+    expect(value.kind).toBe("bcd-tone");
   });
 });

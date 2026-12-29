@@ -190,6 +190,64 @@ Fields that belong to a profile set optional `ui.profileId` to that profile's `i
 
 Schemas that mirror `RadioMemoryMap` should accept optional `profiles` as an array of objects with required `id`, `label`, `structs`, and `slots`, plus optional `activeField` and `nameSource`. Schemas that mirror `RadioMemoryMapFieldUi` should accept optional string `profileId` and should not require it.
 
+## `pageTable`
+
+Optional paging for large flash images. When set, decoders build a logical buffer once per decode: the page whose tag byte at `tagOffset` equals `t` is copied to logical address `t × pageSize`. Every struct `seek` and `countFrom` is a logical address. Missing tags read as `0xFF` fill. Encode leaves the image unchanged. Decode only for now.
+
+```json
+"pageTable": { "segment": "mainConfig", "pageSize": 4096, "tagOffset": 4095 }
+```
+
+`segment` must match a key in the driver's `memoryConfig.segments`. `pageSize` and `tagOffset` are numbers.
+
+Schemas that mirror `RadioMemoryMap` should accept optional `pageTable` with required `segment`, `pageSize`, and `tagOffset`.
+
+## `firstGroup`
+
+Optional on a repeated struct that already sets `groupSize` and `groupPad`. The first group contains `size` records, then `pad` padding bytes, before the regular groups of `groupSize` records with `groupPad` continue.
+
+```json
+"seek": "0x12010", "count": 4000, "stride": 48,
+"firstGroup": { "size": 84, "pad": 48 },
+"groupSize": 85, "groupPad": 16
+```
+
+`firstGroup.size` and `firstGroup.pad` are numbers. EEPROM layout is unchanged in the type; decoders apply the layout.
+
+## `countFrom` and `emptyWhen`
+
+`countFrom` is the address (number or hex string, like `seek`) of a little-endian u16 holding how many repeated slots are in use. Slots at or past that count decode as empty; a stored count above `count` is clamped to `count`.
+
+`emptyWhen` marks a slot empty when the byte at `offset` (default 0) equals any value in `equals`. `equals` may be one byte or a list.
+
+```json
+"countFrom": "0x12000",
+"emptyWhen": { "offset": 19, "equals": [0, 255] }
+```
+
+Existing maps that use `{ "equals": 255 }` stay valid.
+
+Schemas that mirror `RadioMemoryMapStruct` should accept optional `countFrom`, optional `firstGroup`, and `emptyWhen` with required `equals` as a number or non-empty array of numbers, plus optional numeric `offset`.
+
+## `kind: "bcd-tone"`
+
+Two-byte little-endian tone word on a u16 field. Output is `RadioMemoryMapToneValue`. Decode only for now.
+
+| Bytes | Result |
+| --- | --- |
+| `FF FF` or `00 00` | none |
+| high byte `< 0x80` | CTCSS in tenths of a Hz (4 BCD digits) |
+| high byte `0x80–0xBF` | DCS normal |
+| high byte `0xC0–0xFE` | DCS inverted (`polarity: "R"`) |
+
+Invalid BCD digits decode as none. `FF FF` is none before the DCS ranges are considered.
+
+Schemas that mirror `RadioMemoryMapValueKind` should allow `bcd-tone` with no extra properties.
+
+## `minApiVersion` for new map fields
+
+Maps that use `pageTable`, `firstGroup`, `countFrom`, list `emptyWhen.equals`, or `bcd-tone` need driver `minApiVersion` at least the api release that introduces these types (18.14.0). Older ham-radio-utils schema validation rejects unknown keys until utils catches up.
+
 ## Versioning
 
-Adding `ui.section`, `ui.sectionOrder`, string `choices`, `ui.scale` / `ui.unit` / `ui.step`, `integer.scale`, `splitTones`, `profiles`, and `ui.profileId` are compatible type changes. A `feat` commit releases a minor version. You do not need to raise `minApiVersion` for maps that omit the fields.
+Adding `ui.section`, `ui.sectionOrder`, string `choices`, `ui.scale` / `ui.unit` / `ui.step`, `integer.scale`, `splitTones`, `profiles`, `ui.profileId`, `pageTable`, `firstGroup`, `countFrom`, `emptyWhen.offset` and list `equals`, and `bcd-tone` are compatible type changes. A `feat` commit releases a minor version. You do not need to raise `minApiVersion` for maps that omit the fields. Maps that use the new keys must set `minApiVersion` to the introducing api release.
