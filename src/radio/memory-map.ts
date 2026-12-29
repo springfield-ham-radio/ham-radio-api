@@ -231,11 +231,16 @@ export interface RadioMemoryMapField {
    * Storage type:
    * - u8 / u16 / u32: whole bytes (u16/u32 are little-endian, Chirp ul16/ul32)
    * - bits: bitfield of `width` bits within the current byte (MSB-first)
-   * - char: ASCII byte (length via value.kind ascii or count)
+   * - char: ASCII byte (length via value.kind ascii)
    */
   type: "u8" | "u16" | "u32" | "bits" | "char";
   /** Bit width when type is bits. */
   width?: number;
+  /**
+   * Repeat count for scalar integer fields (u8/u16/u32 with `value.kind: "integer"`).
+   * Decodes to `number[]`. Integer ≥ 1. Decode only; only in a map that sets `pageTable`.
+   */
+  count?: number;
   /** When true, skip decode/encode for this padding field. */
   reserved?: boolean;
   value?: RadioMemoryMapValueKind;
@@ -281,6 +286,12 @@ export interface RadioMemoryMapPageTable {
   tagOffset: number;
 }
 
+/** Address of a used-slot count; default read is little-endian u16. Only in a map that sets `pageTable`. */
+export type RadioMemoryMapCountFrom =
+  | number
+  | string
+  | { seek: number | string; type?: "u8" | "u16" };
+
 /**
  * A named struct at a radio EEPROM seek address.
  * Fields are laid out sequentially from `seek`.
@@ -297,10 +308,11 @@ export interface RadioMemoryMapStruct {
   count?: number;
   stride?: number;
   /**
-   * Address of a little-endian u16 count of used slots. Slots at or past it decode as empty;
-   * a count above `count` is clamped. Only in a map that sets `pageTable`.
+   * Address of a used-slot count. Bare address or `{ seek }` without `type` reads little-endian u16;
+   * `{ seek, type: "u8" }` reads one byte. Slots at or past the count decode as empty;
+   * a count above struct `count` is clamped. Only in a map that sets `pageTable`.
    */
-  countFrom?: number | string;
+  countFrom?: RadioMemoryMapCountFrom;
   /**
    * When set with `groupPad`, instances are packed into groups of `groupSize`
    * records followed by `groupPad` padding bytes (Kenwood TH-D74: 6 × 40 + 16).
@@ -401,6 +413,26 @@ export interface RadioMemoryMapChannelBindings {
    * When absent, every record is a regular channel and behavior is unchanged.
    */
   specials?: RadioMemoryMapChannelBindingsSpecials;
+  /**
+   * Added to the displayed memory slot number (default 0). Display only; `channelNumber` stays 0-based.
+   */
+  displayNumberOffset?: number;
+}
+
+/**
+ * Projects decoded zone records into `RadioProgram.zones`. Decode only; only with `pageTable`.
+ */
+export interface RadioMemoryMapZoneBindings {
+  /** Struct id of the zone record array (e.g. `"zones"`). */
+  records: string;
+  /** Field id for the zone name (default `"name"`). */
+  nameField?: string;
+  /** Field id of the u16 integer array (e.g. `"members"`). */
+  membersField: string;
+  /** Field id of the member count integer (e.g. `"memberCount"`). */
+  memberCountField: string;
+  /** Stored channel-number base before subtracting to 0-based (default 0). */
+  memberIndexBase?: 0 | 1;
 }
 
 /**
@@ -442,7 +474,7 @@ export interface RadioMemoryMap {
   /** Optional map version for tooling. */
   version?: string;
   description?: string;
-  /** Paged image. Required by `firstGroup`, `countFrom`, `emptyWhen.offset`, list `equals` and `bcd-tone`. */
+  /** Paged image. Required by `firstGroup`, typed `countFrom`, `field.count`, `zoneBindings`, and other paged-only fields. */
   pageTable?: RadioMemoryMapPageTable;
   /**
    * Named settings groups for schema-driven forms.
@@ -453,6 +485,8 @@ export interface RadioMemoryMap {
   structs: RadioMemoryMapStruct[];
   /** Optional projection from channel structs into RadioProgram.channels. */
   channelBindings?: RadioMemoryMapChannelBindings;
+  /** Optional projection from zone structs into RadioProgram.zones. Decode only; requires `pageTable`. */
+  zoneBindings?: RadioMemoryMapZoneBindings;
   /**
    * Optional named profiles that scope structs and slot labels.
    * Fields with `ui.profileId` matching a profile `id` belong to that profile.
