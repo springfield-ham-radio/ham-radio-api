@@ -130,10 +130,10 @@ export type RadioMemoryMapValueKind =
     }
   | {
       /**
-       * Baofeng DM-32UV-style tone word on a u16 (low byte first).
-       * `FF FF` or `00 00` → none; high `< 0x80` → CTCSS (tenths Hz, 4 BCD digits);
+       * BCD tone word on a u16 (low byte first). Only in a map that sets `pageTable`. Decode only.
+       * `FF FF` or `00 00` → none; high byte `< 0x80` → CTCSS (tenths Hz, 4 BCD digits);
        * `0x80–0xBF` → DCS normal; `0xC0–0xFE` → DCS inverted (`polarity: "R"`).
-       * Invalid BCD digits decode as none. Decode only for now.
+       * Invalid BCD digits decode as none.
        */
       kind: "bcd-tone";
     };
@@ -243,12 +243,13 @@ export interface RadioMemoryMapField {
 }
 
 /**
- * Occupancy test for a repeated struct instance (Chirp: RX freq first byte 0xFF).
- * The byte at `offset` (default 0) matching any value in `equals` marks the slot empty.
+ * When the byte at `offset` of a repeated struct instance equals `equals`,
+ * the slot is treated as empty (Chirp: RX freq first byte 0xFF).
  */
 export interface RadioMemoryMapEmptyWhen {
-  /** Byte offset within the record (default 0). */
+  /** Byte offset within the record (default 0). Only in a map that sets `pageTable`. */
   offset?: number;
+  /** One byte, or a list of bytes. A list is only allowed in a map that sets `pageTable`. */
   equals: number | number[];
 }
 
@@ -263,18 +264,18 @@ export interface RadioMemoryMapStructUi {
   group?: string;
 }
 
-/** Record count and padding for the first group before regular `groupSize` / `groupPad` packing. */
+/** Records and padding bytes in the first group, before regular `groupSize` / `groupPad` groups. */
 export interface RadioMemoryMapFirstGroup {
   size: number;
   pad: number;
 }
 
 /**
- * Paged flash layout: tag byte at `tagOffset` in each `pageSize` page selects logical address.
- * Decode only; encode leaves the image unchanged when set.
+ * Paged image: the page whose tag byte (at `tagOffset`) is `t` decodes at logical address `t * pageSize`.
+ * Decode only; encode returns the image unchanged.
  */
 export interface RadioMemoryMapPageTable {
-  /** `memoryConfig.segments` key holding the raw image bytes. */
+  /** `memoryConfig.segments` name. */
   segment: string;
   pageSize: number;
   tagOffset: number;
@@ -296,8 +297,8 @@ export interface RadioMemoryMapStruct {
   count?: number;
   stride?: number;
   /**
-   * Address of a little-endian u16 slot count; indices at or past the count decode as empty.
-   * Values above `count` are clamped to `count`.
+   * Address of a little-endian u16 count of used slots. Slots at or past it decode as empty;
+   * a count above `count` is clamped. Only in a map that sets `pageTable`.
    */
   countFrom?: number | string;
   /**
@@ -307,10 +308,7 @@ export interface RadioMemoryMapStruct {
   groupSize?: number;
   /** Padding bytes after each group of `groupSize` records. */
   groupPad?: number;
-  /**
-   * When set with `groupSize` and `groupPad`, the first group uses `size` records and `pad` bytes
-   * before the regular group packing continues.
-   */
+  /** Different first group. Requires `groupSize`. Only in a map that sets `pageTable`. */
   firstGroup?: RadioMemoryMapFirstGroup;
   /** Occupancy rule for repeated structs (e.g. empty channel slots). */
   emptyWhen?: RadioMemoryMapEmptyWhen;
@@ -444,7 +442,7 @@ export interface RadioMemoryMap {
   /** Optional map version for tooling. */
   version?: string;
   description?: string;
-  /** Optional paged flash decode; logical seeks when set. Decode only for now. */
+  /** Paged image. Required by `firstGroup`, `countFrom`, `emptyWhen.offset`, list `equals` and `bcd-tone`. */
   pageTable?: RadioMemoryMapPageTable;
   /**
    * Named settings groups for schema-driven forms.

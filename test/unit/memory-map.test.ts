@@ -395,100 +395,56 @@ describe("RadioMemoryMap.pageTable", () => {
     tagOffset: 4095,
   };
 
-  it("should accept a map with pageTable", () => {
+  it("should accept paged-only fields in a map that sets pageTable", () => {
+    const tone: RadioMemoryMapValueKind = { kind: "bcd-tone" };
     const map: RadioMemoryMap = {
-      structs: [],
       pageTable,
+      structs: [
+        {
+          id: "channels",
+          seek: "0x12010",
+          count: 4000,
+          stride: 48,
+          firstGroup: { size: 84, pad: 48 },
+          groupSize: 85,
+          groupPad: 16,
+          countFrom: "0x12000",
+          emptyWhen: { offset: 19, equals: [0, 255] },
+          fields: [{ id: "rxTone", type: "u16", value: tone }],
+        },
+      ],
     };
 
-    expect(map.pageTable?.segment).toBe("mainConfig");
-    expect(map.pageTable?.pageSize).toBe(4096);
-  });
-
-  it("should allow a map without pageTable", () => {
-    const map: RadioMemoryMap = { structs: [] };
-
-    expect(map.pageTable).toBeUndefined();
+    const [channels] = map.structs;
+    expect(map.pageTable?.tagOffset).toBe(4095);
+    expect(channels?.firstGroup).toEqual({ size: 84, pad: 48 });
+    expect(channels?.emptyWhen?.equals).toEqual([0, 255]);
+    expect(channels?.fields[0]?.value?.kind).toBe("bcd-tone");
   });
 
   it("requires pageSize on pageTable", () => {
-    const missingPageSize = {
-      segment: "mainConfig",
-      tagOffset: 4095,
-    };
-
     // @ts-expect-error pageTable requires pageSize
-    const bad: RadioMemoryMapPageTable = missingPageSize;
+    const bad: RadioMemoryMapPageTable = { segment: "mainConfig", tagOffset: 4095 };
 
     void bad;
   });
-});
 
-describe("RadioMemoryMapStruct.firstGroup and countFrom", () => {
-  it("should accept firstGroup with groupSize and groupPad", () => {
-    const firstGroup: RadioMemoryMapFirstGroup = { size: 84, pad: 48 };
-    const struct: RadioMemoryMapStruct = {
-      id: "channels",
-      seek: "0x12010",
-      count: 4000,
-      stride: 48,
-      firstGroup,
-      groupSize: 85,
-      groupPad: 16,
-      fields: [],
-    };
-
-    expect(struct.firstGroup?.size).toBe(84);
-    expect(struct.groupPad).toBe(16);
-  });
-
-  it("requires pad on firstGroup", () => {
-    const missingPad = { size: 84 };
-
+  it("requires numeric firstGroup size and pad", () => {
     // @ts-expect-error firstGroup requires pad
-    const bad: RadioMemoryMapFirstGroup = missingPad;
+    const missingPad: RadioMemoryMapFirstGroup = { size: 84 };
+    // @ts-expect-error firstGroup size must be numeric
+    const hexSize: RadioMemoryMapFirstGroup = { size: "0x54", pad: 48 };
 
-    void bad;
-  });
-
-  it("should accept countFrom as number or hex seek", () => {
-    const withNumber: RadioMemoryMapStruct = {
-      id: "channels",
-      seek: "0x12010",
-      countFrom: 0x12000,
-      fields: [],
-    };
-    const withHex: RadioMemoryMapStruct = {
-      id: "channels",
-      seek: "0x12010",
-      countFrom: "0x12000",
-      fields: [],
-    };
-
-    expect(withNumber.countFrom).toBe(0x12000);
-    expect(withHex.countFrom).toBe("0x12000");
+    void missingPad;
+    void hexSize;
   });
 });
 
 describe("RadioMemoryMapEmptyWhen", () => {
-  it("should accept a single equals byte", () => {
+  it("should keep a single equals byte valid", () => {
     const rule: RadioMemoryMapEmptyWhen = { equals: 0xff };
 
     expect(rule.equals).toBe(0xff);
-    expect(rule.offset).toBeUndefined();
-  });
-
-  it("should accept offset with list equals", () => {
-    const rule: RadioMemoryMapEmptyWhen = { offset: 19, equals: [0, 255] };
-
-    expect(rule.offset).toBe(19);
-    expect(rule.equals).toEqual([0, 255]);
-  });
-
-  it("should accept list equals without offset", () => {
-    const rule: RadioMemoryMapEmptyWhen = { equals: [0, 255] };
-
-    expect(rule.equals).toEqual([0, 255]);
   });
 
   it("rejects non-numeric equals entries", () => {
@@ -498,13 +454,5 @@ describe("RadioMemoryMapEmptyWhen", () => {
     };
 
     void badEquals;
-  });
-});
-
-describe("RadioMemoryMapValueKind bcd-tone", () => {
-  it("accepts bcd-tone on a field value", () => {
-    const value: RadioMemoryMapValueKind = { kind: "bcd-tone" };
-
-    expect(value.kind).toBe("bcd-tone");
   });
 });

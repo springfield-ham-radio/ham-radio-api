@@ -190,64 +190,58 @@ Fields that belong to a profile set optional `ui.profileId` to that profile's `i
 
 Schemas that mirror `RadioMemoryMap` should accept optional `profiles` as an array of objects with required `id`, `label`, `structs`, and `slots`, plus optional `activeField` and `nameSource`. Schemas that mirror `RadioMemoryMapFieldUi` should accept optional string `profileId` and should not require it.
 
-## `pageTable`
+## Paged maps (`pageTable`)
 
-Optional paging for large flash images. When set, decoders build a logical buffer once per decode: the page whose tag byte at `tagOffset` equals `t` is copied to logical address `t × pageSize`. Every struct `seek` and `countFrom` is a logical address. Missing tags read as `0xFF` fill. Encode leaves the image unchanged. Decode only for now.
+Optional `pageTable` on `RadioMemoryMap` decodes a paged image. The page whose tag byte (at `tagOffset`) is `t` is placed at logical address `t × pageSize`, and every `seek` and `countFrom` is a logical address. A missing tag reads as `0xFF` fill. Two pages with the same tag inside a range a struct uses is a decode error. Encode returns the image unchanged. All fields in this section are decode only for now.
 
-```json
-"pageTable": { "segment": "mainConfig", "pageSize": 4096, "tagOffset": 4095 }
-```
-
-`segment` must match a key in the driver's `memoryConfig.segments`. `pageSize` and `tagOffset` are numbers.
-
-Schemas that mirror `RadioMemoryMap` should accept optional `pageTable` with required `segment`, `pageSize`, and `tagOffset`.
-
-## `firstGroup`
-
-Optional on a repeated struct that already sets `groupSize` and `groupPad`. The first group contains `size` records, then `pad` padding bytes, before the regular groups of `groupSize` records with `groupPad` continue.
+`firstGroup`, `countFrom`, `emptyWhen.offset`, list `equals` and `bcd-tone` are allowed only in a map that sets `pageTable`. Schemas reject them otherwise, and the codec throws. `firstGroup` requires `groupSize`. Maps that use any of them, or `pageTable`, need `minApiVersion` 18.14.0.
 
 ```json
-"seek": "0x12010", "count": 4000, "stride": 48,
-"firstGroup": { "size": 84, "pad": 48 },
-"groupSize": 85, "groupPad": 16
+{
+  "pageTable": { "segment": "mainConfig", "pageSize": 4096, "tagOffset": 4095 },
+  "structs": [
+    {
+      "id": "channels",
+      "seek": "0x12010",
+      "count": 4000,
+      "stride": 48,
+      "firstGroup": { "size": 84, "pad": 48 },
+      "groupSize": 85,
+      "groupPad": 16,
+      "countFrom": "0x12000",
+      "emptyWhen": { "offset": 19, "equals": [0, 255] },
+      "fields": []
+    }
+  ]
+}
 ```
 
-`firstGroup.size` and `firstGroup.pad` are numbers. EEPROM layout is unchanged in the type; decoders apply the layout.
+| Field | Role |
+| --- | --- |
+| `pageTable.segment` | `memoryConfig.segments` name holding the image. |
+| `pageTable.pageSize` / `tagOffset` | Page size and position of the tag byte in each page. Numbers. |
+| `firstGroup` | `size` records then `pad` bytes in the first group, before regular `groupSize` / `groupPad` groups. Numbers. |
+| `countFrom` | Address of a little-endian u16 count of used slots. Slots at or past it decode as empty. A count above `count` is clamped to `count`. |
+| `emptyWhen.offset` | Byte within the record that `equals` tests (default 0). |
+| `emptyWhen.equals` | One byte, or a list. Existing maps with one byte stay valid without `pageTable`. |
 
-## `countFrom` and `emptyWhen`
+### `kind: "bcd-tone"`
 
-`countFrom` is the address (number or hex string, like `seek`) of a little-endian u16 holding how many repeated slots are in use. Slots at or past that count decode as empty; a stored count above `count` is clamped to `count`.
-
-`emptyWhen` marks a slot empty when the byte at `offset` (default 0) equals any value in `equals`. `equals` may be one byte or a list.
-
-```json
-"countFrom": "0x12000",
-"emptyWhen": { "offset": 19, "equals": [0, 255] }
-```
-
-Existing maps that use `{ "equals": 255 }` stay valid.
-
-Schemas that mirror `RadioMemoryMapStruct` should accept optional `countFrom`, optional `firstGroup`, and `emptyWhen` with required `equals` as a number or non-empty array of numbers, plus optional numeric `offset`.
-
-## `kind: "bcd-tone"`
-
-Two-byte little-endian tone word on a u16 field. Output is `RadioMemoryMapToneValue`. Decode only for now.
+Two bytes, low byte first, on a `u16` field. Output is `RadioMemoryMapToneValue`.
 
 | Bytes | Result |
 | --- | --- |
 | `FF FF` or `00 00` | none |
-| high byte `< 0x80` | CTCSS in tenths of a Hz (4 BCD digits) |
-| high byte `0x80–0xBF` | DCS normal |
-| high byte `0xC0–0xFE` | DCS inverted (`polarity: "R"`) |
+| high byte `< 0x80` | CTCSS in tenths of a Hz, 4 BCD digits (`00 10` = 1000) |
+| high byte `0x80–0xBF` | DCS normal (`23 80` = D023N) |
+| high byte `0xC0–0xFE` | DCS inverted, polarity `R` (`54 C7` = D754R) |
 
-Invalid BCD digits decode as none. `FF FF` is none before the DCS ranges are considered.
+Invalid BCD digits decode as none.
 
-Schemas that mirror `RadioMemoryMapValueKind` should allow `bcd-tone` with no extra properties.
+## Variable-length exchange replies
 
-## `minApiVersion` for new map fields
-
-Maps that use `pageTable`, `firstGroup`, `countFrom`, list `emptyWhen.equals`, or `bcd-tone` need driver `minApiVersion` at least the api release that introduces these types (18.14.0). Older ham-radio-utils schema validation rejects unknown keys until utils catches up.
+A top-level unframed exchange whose `expect` is literals, one untyped `$length`, then `$data` as the last token reads its length from the reply. Chunked `read` and `write` steps are unchanged. Configs that rely on it need `minApiVersion` 18.14.0.
 
 ## Versioning
 
-Adding `ui.section`, `ui.sectionOrder`, string `choices`, `ui.scale` / `ui.unit` / `ui.step`, `integer.scale`, `splitTones`, `profiles`, `ui.profileId`, `pageTable`, `firstGroup`, `countFrom`, `emptyWhen.offset` and list `equals`, and `bcd-tone` are compatible type changes. A `feat` commit releases a minor version. You do not need to raise `minApiVersion` for maps that omit the fields. Maps that use the new keys must set `minApiVersion` to the introducing api release.
+Adding `ui.section`, `ui.sectionOrder`, string `choices`, `ui.scale` / `ui.unit` / `ui.step`, `integer.scale`, `splitTones`, `profiles`, `ui.profileId`, and the paged-map fields above are compatible type changes. A `feat` commit releases a minor version. You do not need to raise `minApiVersion` for maps that omit the fields.

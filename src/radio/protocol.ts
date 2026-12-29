@@ -12,15 +12,14 @@ import type { RadioMemorySegment } from "./memory-segment.js";
  * - typed placeholders: `"$length:u16le+8"`, `"$address:u24le"` (optional `:type` and signed `+n` / `-n` offset)
  * - extracted session values: `"$var.<name>"` with optional type suffix
  *
- * Untyped `$chunkSize` and `$address` keep legacy widths (1 byte and `memoryConfig.addressSize`).
- * Untyped `$length` is one byte unless a typed `$length` appears in the same `expect`.
+ * Untyped `$length`, `$chunkSize` and `$address` keep legacy widths (1 byte and `memoryConfig.addressSize`).
  *
  * In `expect`, a typed `$length` (for example `$length:u16le+4`) is read from the reply and sets how many
  * bytes `$data` covers; it is not compared to the planned chunk length. A later untyped `$length` token must agree.
  *
- * On a top-level unframed exchange whose `expect` is literal bytes, one untyped `$length`, then `$data` as the
- * last token, the driver reads that length from the reply and receives that many bytes for `$data`. Chunked
- * `read` and `write` steps keep their existing `$length` behaviour.
+ * A top-level unframed exchange whose `expect` is literals, one untyped `$length`, then `$data` as the last
+ * token reads its length from the reply (requires `minApiVersion` 18.14.0). Chunked `read` and `write` steps
+ * are unchanged.
  */
 export type RadioByteToken = number | string;
 
