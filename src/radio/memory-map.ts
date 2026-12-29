@@ -237,8 +237,8 @@ export interface RadioMemoryMapField {
   /** Bit width when type is bits. */
   width?: number;
   /**
-   * Repeat count for scalar integer fields (u8/u16/u32 with `value.kind: "integer"`).
-   * Decodes to `number[]`. Integer ≥ 1. Decode only; only in a map that sets `pageTable`.
+   * Element count (integer ≥ 1) for a u8/u16/u32 field with `value.kind: "integer"`.
+   * Takes width × count bytes and decodes to `number[]`. Decode only; only in a map that sets `pageTable`.
    */
   count?: number;
   /** When true, skip decode/encode for this padding field. */
@@ -413,15 +413,11 @@ export interface RadioMemoryMapChannelBindings {
    * When absent, every record is a regular channel and behavior is unchanged.
    */
   specials?: RadioMemoryMapChannelBindingsSpecials;
-  /**
-   * Added to the displayed memory slot number (default 0). Display only; `channelNumber` stays 0-based.
-   */
+  /** Integer ≥ 0 added to displayed slot numbers (default 0). Display only; `channelNumber` stays 0-based. */
   displayNumberOffset?: number;
 }
 
-/**
- * Projects decoded zone records into `RadioProgram.zones`. Decode only; only with `pageTable`.
- */
+/** Projects decoded zone records into `RadioProgram.zones`. Decode only; only in a map that sets `pageTable`. */
 export interface RadioMemoryMapZoneBindings {
   /** Struct id of the zone record array (e.g. `"zones"`). */
   records: string;
@@ -474,7 +470,10 @@ export interface RadioMemoryMap {
   /** Optional map version for tooling. */
   version?: string;
   description?: string;
-  /** Paged image. Required by `firstGroup`, typed `countFrom`, `field.count`, `zoneBindings`, and other paged-only fields. */
+  /**
+   * Paged image. Required by `firstGroup`, `countFrom`, `emptyWhen.offset`, list `equals`, `bcd-tone`,
+   * `field.count` and `zoneBindings`.
+   */
   pageTable?: RadioMemoryMapPageTable;
   /**
    * Named settings groups for schema-driven forms.

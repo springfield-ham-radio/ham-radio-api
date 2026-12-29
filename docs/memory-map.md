@@ -240,7 +240,7 @@ Invalid BCD digits decode as none.
 
 ## Zones and scalar arrays (`zoneBindings`, `field.count`, typed `countFrom`)
 
-Optional `field.count` on a `u8`, `u16`, or `u32` field with `value.kind: "integer"` decodes that many scalars into a `number[]` (stored in decoded settings as `RadioSettingValue`). Optional `zoneBindings` on `RadioMemoryMap` projects decoded zone records into `RadioProgram.zones` as `RadioZone[]` (omitted when the map has no `zoneBindings`). Both are decode only and allowed only in a map that sets `pageTable`. Maps that use any of these need `minApiVersion` 18.15.0.
+Optional `field.count` on a `u8`, `u16`, or `u32` field with `value.kind: "integer"` takes `width × count` bytes and decodes to `number[]`. `countFrom` also accepts `{ seek, type?: "u8" | "u16" }` (default u16). Optional `zoneBindings` projects decoded zone records into `RadioProgram.zones` (omitted without `zoneBindings`); the bound struct is left out of `RadioProgram.settings`. All three are decode only and allowed only in a map that sets `pageTable`. Maps that use any of them need `minApiVersion` 18.15.0.
 
 ```json
 {
@@ -258,6 +258,7 @@ Optional `field.count` on a `u8`, `u16`, or `u32` field with `value.kind: "integ
       "emptyWhen": { "offset": 0, "equals": [0, 255] },
       "fields": [
         { "id": "name", "type": "u8", "value": { "kind": "ascii", "length": 11 } },
+        { "id": "_pad", "type": "u8", "reserved": true, "value": { "kind": "ascii", "length": 5 } },
         { "id": "memberCount", "type": "u8", "value": { "kind": "integer" } },
         { "id": "members", "type": "u16", "count": 64, "value": { "kind": "integer" } }
       ]
@@ -275,16 +276,15 @@ Optional `field.count` on a `u8`, `u16`, or `u32` field with `value.kind: "integ
 
 | Field | Role |
 | --- | --- |
-| `field.count` | Integer repeat count for scalar integer fields; decodes to `number[]`. |
-| `countFrom.type` | `"u8"` or `"u16"` (default u16 when omitted). |
 | `zoneBindings.records` | Struct id of zone records. |
+| `zoneBindings.nameField` | Name field id (default `"name"`). |
 | `zoneBindings.membersField` | Integer-array field id. |
 | `zoneBindings.memberCountField` | Integer count field id. |
-| `zoneBindings.memberIndexBase` | Stored channel-number base (0 or 1; default 0). |
+| `zoneBindings.memberIndexBase` | Stored channel-number base, `0` or `1` (default 0). |
 
 ## `channelBindings.displayNumberOffset`
 
-Optional integer ≥ 0 (default 0) added when showing memory slot numbers in the UI. `RadioProgrammedChannel.channelNumber` and `RadioZone.channels` stay 0-based internally.
+Optional integer ≥ 0 (default 0) added to memory slot numbers shown in the UI. `RadioProgrammedChannel.channelNumber` and `RadioZone.channels` stay 0-based. Maps that set it need `minApiVersion` 18.15.0.
 
 ## Versioning
 

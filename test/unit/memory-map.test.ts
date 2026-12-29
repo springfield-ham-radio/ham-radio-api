@@ -490,6 +490,7 @@ describe("RadioMemoryMap zones and scalar arrays", () => {
           emptyWhen: { offset: 0, equals: [0, 255] },
           fields: [
             { id: "name", type: "u8", value: { kind: "ascii", length: 11 } },
+            { id: "_pad", type: "u8", reserved: true, value: { kind: "ascii", length: 5 } },
             { id: "memberCount", type: "u8", value: { kind: "integer" } },
             { id: "members", type: "u16", count: 64, value: { kind: "integer" } },
           ],
@@ -508,7 +509,7 @@ describe("RadioMemoryMap zones and scalar arrays", () => {
 
     const [zones] = map.structs;
     expect(zones?.countFrom).toEqual({ seek: "0x5C000", type: "u8" });
-    expect(zones?.fields[2]?.count).toBe(64);
+    expect(zones?.fields[3]?.count).toBe(64);
     expect(map.zoneBindings?.memberIndexBase).toBe(1);
     expect(map.channelBindings?.displayNumberOffset).toBe(1);
   });
