@@ -1,3 +1,9 @@
+## [18.15.0](https://github.com/springfield-ham-radio/ham-radio-api/compare/v18.14.0...v18.15.0) (2026-12-29)
+
+### Features
+
+* **memory-map:** add zones, typed countFrom, scalar array fields and displayNumberOffset types ([#67](https://github.com/springfield-ham-radio/ham-radio-api/issues/67)) ([d911936](https://github.com/springfield-ham-radio/ham-radio-api/commit/d9119362c55be49a4b7f640bf75c493c3b600b9a))
+
 ## [18.14.0](https://github.com/springfield-ham-radio/ham-radio-api/compare/v18.13.0...v18.14.0) (2026-12-29)
 
 ### Features
