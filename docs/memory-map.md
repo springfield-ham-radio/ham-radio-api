@@ -238,10 +238,6 @@ Two bytes, low byte first, on a `u16` field. Output is `RadioMemoryMapToneValue`
 
 Invalid BCD digits decode as none.
 
-## Variable-length exchange replies
-
-A top-level unframed exchange whose `expect` is literals, one untyped `$length`, then `$data` as the last token reads its length from the reply. Chunked `read` and `write` steps are unchanged. Configs that rely on it need `minApiVersion` 18.14.0.
-
 ## Versioning
 
 Adding `ui.section`, `ui.sectionOrder`, string `choices`, `ui.scale` / `ui.unit` / `ui.step`, `integer.scale`, `splitTones`, `profiles`, `ui.profileId`, and the paged-map fields above are compatible type changes. A `feat` commit releases a minor version. You do not need to raise `minApiVersion` for maps that omit the fields.
