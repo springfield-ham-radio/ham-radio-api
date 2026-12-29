@@ -1,3 +1,9 @@
+## [18.14.0](https://github.com/springfield-ham-radio/ham-radio-api/compare/v18.13.0...v18.14.0) (2026-12-29)
+
+### Features
+
+* **memory-map:** add pageTable, firstGroup, countFrom, emptyWhen list and bcd-tone types ([#66](https://github.com/springfield-ham-radio/ham-radio-api/issues/66)) ([13902ee](https://github.com/springfield-ham-radio/ham-radio-api/commit/13902eed227acd2ad191f8b3126b058c8c1562a0))
+
 ## [18.13.0](https://github.com/springfield-ham-radio/ham-radio-api/compare/v18.12.0...v18.13.0) (2026-12-25)
 
 ### Features
