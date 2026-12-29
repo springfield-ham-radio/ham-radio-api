@@ -2,8 +2,11 @@ import { describe, expect, it } from "vitest";
 import type {
   RadioMemoryMap,
   RadioMemoryMapChannelBindings,
+  RadioMemoryMapEmptyWhen,
   RadioMemoryMapField,
   RadioMemoryMapFieldUi,
+  RadioMemoryMapFirstGroup,
+  RadioMemoryMapPageTable,
   RadioMemoryMapProfile,
   RadioMemoryMapStruct,
   RadioMemoryMapStructUi,
@@ -382,5 +385,74 @@ describe("RadioMemoryMapStruct.ui", () => {
     expect(struct).not.toHaveProperty("group");
     expect(struct.ui).toHaveProperty("label", "Radio settings");
     expect(struct.ui).toHaveProperty("group", "radio");
+  });
+});
+
+describe("RadioMemoryMap.pageTable", () => {
+  const pageTable: RadioMemoryMapPageTable = {
+    segment: "mainConfig",
+    pageSize: 4096,
+    tagOffset: 4095,
+  };
+
+  it("should accept paged-only fields in a map that sets pageTable", () => {
+    const tone: RadioMemoryMapValueKind = { kind: "bcd-tone" };
+    const map: RadioMemoryMap = {
+      pageTable,
+      structs: [
+        {
+          id: "channels",
+          seek: "0x12010",
+          count: 4000,
+          stride: 48,
+          firstGroup: { size: 84, pad: 48 },
+          groupSize: 85,
+          groupPad: 16,
+          countFrom: "0x12000",
+          emptyWhen: { offset: 19, equals: [0, 255] },
+          fields: [{ id: "rxTone", type: "u16", value: tone }],
+        },
+      ],
+    };
+
+    const [channels] = map.structs;
+    expect(map.pageTable?.tagOffset).toBe(4095);
+    expect(channels?.firstGroup).toEqual({ size: 84, pad: 48 });
+    expect(channels?.emptyWhen?.equals).toEqual([0, 255]);
+    expect(channels?.fields[0]?.value?.kind).toBe("bcd-tone");
+  });
+
+  it("requires pageSize on pageTable", () => {
+    // @ts-expect-error pageTable requires pageSize
+    const bad: RadioMemoryMapPageTable = { segment: "mainConfig", tagOffset: 4095 };
+
+    void bad;
+  });
+
+  it("requires numeric firstGroup size and pad", () => {
+    // @ts-expect-error firstGroup requires pad
+    const missingPad: RadioMemoryMapFirstGroup = { size: 84 };
+    // @ts-expect-error firstGroup size must be numeric
+    const hexSize: RadioMemoryMapFirstGroup = { size: "0x54", pad: 48 };
+
+    void missingPad;
+    void hexSize;
+  });
+});
+
+describe("RadioMemoryMapEmptyWhen", () => {
+  it("should keep a single equals byte valid", () => {
+    const rule: RadioMemoryMapEmptyWhen = { equals: 0xff };
+
+    expect(rule.equals).toBe(0xff);
+  });
+
+  it("rejects non-numeric equals entries", () => {
+    const badEquals: RadioMemoryMapEmptyWhen = {
+      // @ts-expect-error equals must be bytes
+      equals: ["0"],
+    };
+
+    void badEquals;
   });
 });

@@ -16,6 +16,10 @@ import type { RadioMemorySegment } from "./memory-segment.js";
  *
  * In `expect`, a typed `$length` (for example `$length:u16le+4`) is read from the reply and sets how many
  * bytes `$data` covers; it is not compared to the planned chunk length. A later untyped `$length` token must agree.
+ *
+ * A top-level unframed exchange whose `expect` is literals, one untyped `$length`, then `$data` as the last
+ * token reads its length from the reply (requires `minApiVersion` 18.14.0). Chunked `read` and `write` steps
+ * are unchanged.
  */
 export type RadioByteToken = number | string;
 
