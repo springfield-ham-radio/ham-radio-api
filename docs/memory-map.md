@@ -221,7 +221,7 @@ Optional `pageTable` on `RadioMemoryMap` decodes a paged image. The page whose t
 | `pageTable.segment` | `memoryConfig.segments` name holding the image. |
 | `pageTable.pageSize` / `tagOffset` | Page size and position of the tag byte in each page. Numbers. |
 | `firstGroup` | `size` records then `pad` bytes in the first group, before regular `groupSize` / `groupPad` groups. Numbers. |
-| `countFrom` | Address of a little-endian u16 count of used slots. Slots at or past it decode as empty. A count above `count` is clamped to `count`. |
+| `countFrom` | Address of a used-slot count: bare address or `{ seek }` reads little-endian u16; `{ seek, type: "u8" }` reads one byte. Slots at or past it decode as empty. A count above struct `count` is clamped. |
 | `emptyWhen.offset` | Byte within the record that `equals` tests (default 0). |
 | `emptyWhen.equals` | One byte, or a list. Existing maps with one byte stay valid without `pageTable`. |
 
@@ -238,6 +238,54 @@ Two bytes, low byte first, on a `u16` field. Output is `RadioMemoryMapToneValue`
 
 Invalid BCD digits decode as none.
 
+## Zones and scalar arrays (`zoneBindings`, `field.count`, typed `countFrom`)
+
+Optional `field.count` on a `u8`, `u16`, or `u32` field with `value.kind: "integer"` takes `width × count` bytes and decodes to `number[]`. `countFrom` also accepts `{ seek, type?: "u8" | "u16" }` (default u16). Optional `zoneBindings` projects decoded zone records into `RadioProgram.zones` (omitted without `zoneBindings`); the bound struct is left out of `RadioProgram.settings`. All three are decode only and allowed only in a map that sets `pageTable`. Maps that use any of them need `minApiVersion` 18.15.0.
+
+```json
+{
+  "pageTable": { "segment": "mainConfig", "pageSize": 4096, "tagOffset": 4095 },
+  "structs": [
+    {
+      "id": "zones",
+      "seek": "0x5C010",
+      "count": 250,
+      "stride": 145,
+      "firstGroup": { "size": 28, "pad": 20 },
+      "groupSize": 28,
+      "groupPad": 36,
+      "countFrom": { "seek": "0x5C000", "type": "u8" },
+      "emptyWhen": { "offset": 0, "equals": [0, 255] },
+      "fields": [
+        { "id": "name", "type": "u8", "value": { "kind": "ascii", "length": 11 } },
+        { "id": "_pad", "type": "u8", "reserved": true, "value": { "kind": "ascii", "length": 5 } },
+        { "id": "memberCount", "type": "u8", "value": { "kind": "integer" } },
+        { "id": "members", "type": "u16", "count": 64, "value": { "kind": "integer" } }
+      ]
+    }
+  ],
+  "zoneBindings": {
+    "records": "zones",
+    "nameField": "name",
+    "membersField": "members",
+    "memberCountField": "memberCount",
+    "memberIndexBase": 1
+  }
+}
+```
+
+| Field | Role |
+| --- | --- |
+| `zoneBindings.records` | Struct id of zone records. |
+| `zoneBindings.nameField` | Name field id (default `"name"`). |
+| `zoneBindings.membersField` | Integer-array field id. |
+| `zoneBindings.memberCountField` | Integer count field id. |
+| `zoneBindings.memberIndexBase` | Stored channel-number base, `0` or `1` (default 0). |
+
+## `channelBindings.displayNumberOffset`
+
+Optional integer ≥ 0 (default 0) added to memory slot numbers shown in the UI. `RadioProgrammedChannel.channelNumber` and `RadioZone.channels` stay 0-based. Maps that set it need `minApiVersion` 18.15.0.
+
 ## Versioning
 
-Adding `ui.section`, `ui.sectionOrder`, string `choices`, `ui.scale` / `ui.unit` / `ui.step`, `integer.scale`, `splitTones`, `profiles`, `ui.profileId`, and the paged-map fields above are compatible type changes. A `feat` commit releases a minor version. You do not need to raise `minApiVersion` for maps that omit the fields.
+Adding `ui.section`, `ui.sectionOrder`, string `choices`, `ui.scale` / `ui.unit` / `ui.step`, `integer.scale`, `splitTones`, `profiles`, `ui.profileId`, the paged-map fields above, `field.count`, `zoneBindings`, and `displayNumberOffset` are compatible type changes. A `feat` commit releases a minor version. You do not need to raise `minApiVersion` for maps that omit the fields.

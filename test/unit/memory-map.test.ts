@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type {
   RadioMemoryMap,
   RadioMemoryMapChannelBindings,
+  RadioMemoryMapCountFrom,
   RadioMemoryMapEmptyWhen,
   RadioMemoryMapField,
   RadioMemoryMapFieldUi,
@@ -11,6 +12,7 @@ import type {
   RadioMemoryMapStruct,
   RadioMemoryMapStructUi,
   RadioMemoryMapValueKind,
+  RadioMemoryMapZoneBindings,
 } from "../../dist/index.js";
 
 function fieldUi(ui: RadioMemoryMapFieldUi): RadioMemoryMapField {
@@ -454,5 +456,109 @@ describe("RadioMemoryMapEmptyWhen", () => {
     };
 
     void badEquals;
+  });
+});
+
+describe("RadioMemoryMap zones and scalar arrays", () => {
+  const pageTable: RadioMemoryMapPageTable = {
+    segment: "mainConfig",
+    pageSize: 4096,
+    tagOffset: 4095,
+  };
+
+  const zoneBindings: RadioMemoryMapZoneBindings = {
+    records: "zones",
+    nameField: "name",
+    membersField: "members",
+    memberCountField: "memberCount",
+    memberIndexBase: 1,
+  };
+
+  it("should accept u8 countFrom, field.count and zoneBindings with pageTable", () => {
+    const map: RadioMemoryMap = {
+      pageTable,
+      structs: [
+        {
+          id: "zones",
+          seek: "0x5C010",
+          count: 250,
+          stride: 145,
+          firstGroup: { size: 28, pad: 20 },
+          groupSize: 28,
+          groupPad: 36,
+          countFrom: { seek: "0x5C000", type: "u8" },
+          emptyWhen: { offset: 0, equals: [0, 255] },
+          fields: [
+            { id: "name", type: "u8", value: { kind: "ascii", length: 11 } },
+            { id: "_pad", type: "u8", reserved: true, value: { kind: "ascii", length: 5 } },
+            { id: "memberCount", type: "u8", value: { kind: "integer" } },
+            { id: "members", type: "u16", count: 64, value: { kind: "integer" } },
+          ],
+        },
+      ],
+      zoneBindings,
+      channelBindings: {
+        records: "channels",
+        receiveFrequency: "rx",
+        transmitFrequency: "tx",
+        receiveTone: "rtx",
+        transmitTone: "ttx",
+        displayNumberOffset: 1,
+      },
+    };
+
+    const [zones] = map.structs;
+    expect(zones?.countFrom).toEqual({ seek: "0x5C000", type: "u8" });
+    expect(zones?.fields[3]?.count).toBe(64);
+    expect(map.zoneBindings?.memberIndexBase).toBe(1);
+    expect(map.channelBindings?.displayNumberOffset).toBe(1);
+  });
+
+  it("should keep bare countFrom as number or string", () => {
+    const fromAddress: RadioMemoryMapCountFrom = "0x12000";
+    const fromNumber: RadioMemoryMapCountFrom = 0x12000;
+
+    expect(fromAddress).toBe("0x12000");
+    expect(fromNumber).toBe(0x12000);
+  });
+
+  it("rejects invalid countFrom type and zoneBindings memberIndexBase", () => {
+    const badCountFrom: RadioMemoryMapCountFrom = {
+      seek: "0x5C000",
+      // @ts-expect-error countFrom type must be u8 or u16
+      type: "u32",
+    };
+    const badBase: RadioMemoryMapZoneBindings = {
+      records: "zones",
+      membersField: "members",
+      memberCountField: "memberCount",
+      // @ts-expect-error memberIndexBase must be 0 or 1
+      memberIndexBase: 2,
+    };
+
+    void badCountFrom;
+    void badBase;
+  });
+
+  it("requires zoneBindings member fields", () => {
+    // @ts-expect-error zoneBindings requires membersField
+    const missingMembers: RadioMemoryMapZoneBindings = {
+      records: "zones",
+      memberCountField: "memberCount",
+    };
+
+    void missingMembers;
+  });
+
+  it("requires numeric field count", () => {
+    const field: RadioMemoryMapField = {
+      id: "members",
+      type: "u16",
+      // @ts-expect-error field count must be numeric
+      count: "64",
+      value: { kind: "integer" },
+    };
+
+    void field;
   });
 });
