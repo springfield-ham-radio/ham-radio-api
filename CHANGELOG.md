@@ -1,3 +1,9 @@
+## [18.15.1](https://github.com/springfield-ham-radio/ham-radio-api/compare/v18.15.0...v18.15.1) (2026-12-31)
+
+### Bug Fixes
+
+* **deps:** pin minimatch 11.0.31 for GHSA-p9q2-3w37-w9wr ([#68](https://github.com/springfield-ham-radio/ham-radio-api/issues/68)) ([dd93301](https://github.com/springfield-ham-radio/ham-radio-api/commit/dd9330170f7f21a00eeac98209179442b7a0a4f0))
+
 ## [18.15.0](https://github.com/springfield-ham-radio/ham-radio-api/compare/v18.14.0...v18.15.0) (2026-12-29)
 
 ### Features
