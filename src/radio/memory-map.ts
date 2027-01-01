@@ -155,10 +155,22 @@ export interface RadioMemoryMapSubgroup {
 }
 
 /**
- * Named UI group for radio-wide settings (left navigation).
- * Field `ui.group` references `id`. Declaration order is display order.
+ * One row in a settings group with {@link RadioMemoryMapGroup} `layout: "menu"`.
+ * `number` aligns with `ui.menu.number` on fields in that item. Use `label` for sub-setting
+ * titles or placeholder-only rows.
  */
-export interface RadioMemoryMapGroup {
+export interface RadioMemoryMapMenuItem {
+  number: number;
+  label: string;
+  /**
+   * Placeholder when no field backs this menu number: `notDecoded` shows
+   * "Not decoded yet"; `noSetting` shows `label` only (status screen or action).
+   */
+  placeholder?: "notDecoded" | "noSetting";
+}
+
+/** Shared fields for a left-nav settings group. */
+interface RadioMemoryMapGroupBase {
   id: string;
   label: string;
   description?: string;
@@ -168,6 +180,25 @@ export interface RadioMemoryMapGroup {
   /** Optional sections shown inside this group in the settings panel. */
   groups?: RadioMemoryMapSubgroup[];
 }
+
+/**
+ * Named UI group for radio-wide settings (left navigation).
+ * Field `ui.group` references `id`. Declaration order is display order.
+ */
+export type RadioMemoryMapGroup =
+  | RadioMemoryMapGroupBase
+  | (RadioMemoryMapGroupBase & {
+      /**
+       * Renders the group as the radio's menu: one column, one row per menu item in
+       * menu-number order from fields' `ui.menu.number`; fields sharing a number form one item.
+       */
+      layout: "menu";
+      /**
+       * Item labels for sub-settings and placeholders for menu numbers with no field.
+       * Allowed only when `layout` is `"menu"`.
+       */
+      menuItems?: RadioMemoryMapMenuItem[];
+    });
 
 /** Front-panel menu item a setting corresponds to. */
 export interface RadioMemoryMapFieldMenu {

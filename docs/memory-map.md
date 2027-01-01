@@ -190,6 +190,31 @@ Fields that belong to a profile set optional `ui.profileId` to that profile's `i
 
 Schemas that mirror `RadioMemoryMap` should accept optional `profiles` as an array of objects with required `id`, `label`, `structs`, and `slots`, plus optional `activeField` and `nameSource`. Schemas that mirror `RadioMemoryMapFieldUi` should accept optional string `profileId` and should not require it.
 
+## Settings group menu layout (`layout`, `menuItems`)
+
+Optional `layout: "menu"` on `RadioMemoryMapGroup` renders the group like the radio's front-panel menu: one column, one row per menu number in ascending order. Rows come from fields' `ui.menu.number`; fields that share a number are one item.
+
+Optional `menuItems` is only valid with `layout: "menu"`. Each `RadioMemoryMapMenuItem` has `number`, `label`, and optional `placeholder` for rows without a backing field. `notDecoded` shows "Not decoded yet"; `noSetting` shows the label only (status or action). Omit `menuItems` when every row is driven by fields alone.
+
+```json
+{
+  "groups": [
+    {
+      "id": "settings",
+      "label": "Settings",
+      "layout": "menu",
+      "menuItems": [
+        { "number": 0, "label": "Squelch" },
+        { "number": 1, "label": "Step", "placeholder": "notDecoded" },
+        { "number": 2, "label": "Reset", "placeholder": "noSetting" }
+      ]
+    }
+  ]
+}
+```
+
+Schemas that mirror `RadioMemoryMapGroup` should accept optional `layout` with value `"menu"` only, and optional `menuItems` as an array of `{ number, label, placeholder? }` where `placeholder` is `notDecoded` or `noSetting`.
+
 ## Paged maps (`pageTable`)
 
 Optional `pageTable` on `RadioMemoryMap` decodes a paged image. The page whose tag byte (at `tagOffset`) is `t` is placed at logical address `t × pageSize`, and every `seek` and `countFrom` is a logical address. A missing tag reads as `0xFF` fill. Two pages with the same tag inside a range a struct uses is a decode error. Encode returns the image unchanged. All fields in this section are decode only for now.
@@ -288,4 +313,4 @@ Optional integer ≥ 0 (default 0) added to memory slot numbers shown in the UI.
 
 ## Versioning
 
-Adding `ui.section`, `ui.sectionOrder`, string `choices`, `ui.scale` / `ui.unit` / `ui.step`, `integer.scale`, `splitTones`, `profiles`, `ui.profileId`, the paged-map fields above, `field.count`, `zoneBindings`, and `displayNumberOffset` are compatible type changes. A `feat` commit releases a minor version. You do not need to raise `minApiVersion` for maps that omit the fields.
+Adding `ui.section`, `ui.sectionOrder`, string `choices`, `ui.scale` / `ui.unit` / `ui.step`, `integer.scale`, `splitTones`, `profiles`, `ui.profileId`, settings group `layout` / `menuItems`, the paged-map fields above, `field.count`, `zoneBindings`, and `displayNumberOffset` are compatible type changes. A `feat` commit releases a minor version. You do not need to raise `minApiVersion` for maps that omit the fields.
