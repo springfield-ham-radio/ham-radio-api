@@ -7,6 +7,7 @@ import type {
   RadioMemoryMapField,
   RadioMemoryMapFieldUi,
   RadioMemoryMapFirstGroup,
+  RadioMemoryMapGroup,
   RadioMemoryMapPageTable,
   RadioMemoryMapProfile,
   RadioMemoryMapStruct,
@@ -22,6 +23,54 @@ function fieldUi(ui: RadioMemoryMapFieldUi): RadioMemoryMapField {
     ui,
   };
 }
+
+describe("RadioMemoryMapGroup menu layout", () => {
+  it("should accept layout menu with menuItems for plain, notDecoded, and noSetting", () => {
+    const group: RadioMemoryMapGroup = {
+      id: "settings",
+      label: "Settings",
+      layout: "menu",
+      menuItems: [
+        { number: 0, label: "Squelch" },
+        { number: 1, label: "Step", placeholder: "notDecoded" },
+        { number: 2, label: "Reset", placeholder: "noSetting" },
+      ],
+    };
+
+    expect(group.layout).toBe("menu");
+    expect(group.menuItems).toHaveLength(3);
+    expect(group.menuItems?.[0]?.label).toBe("Squelch");
+    expect(group.menuItems?.[1]?.placeholder).toBe("notDecoded");
+    expect(group.menuItems?.[2]?.placeholder).toBe("noSetting");
+  });
+
+  it("rejects invalid layout and placeholder values", () => {
+    const badLayout: RadioMemoryMapGroup = {
+      id: "settings",
+      label: "Settings",
+      // @ts-expect-error layout must be menu when set
+      layout: "grid",
+    };
+
+    void badLayout;
+
+    const badMenu: RadioMemoryMapGroup = {
+      id: "settings",
+      label: "Settings",
+      layout: "menu",
+      menuItems: [
+        {
+          number: 3,
+          label: "Info",
+          // @ts-expect-error placeholder must be notDecoded or noSetting
+          placeholder: "x",
+        },
+      ],
+    };
+
+    void badMenu;
+  });
+});
 
 describe("RadioMemoryMapFieldUi.section", () => {
   it("should accept a radio menu group name on ui", () => {
