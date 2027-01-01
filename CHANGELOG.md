@@ -1,3 +1,9 @@
+## [18.16.0](https://github.com/springfield-ham-radio/ham-radio-api/compare/v18.15.1...v18.16.0) (2027-01-01)
+
+### Features
+
+* **memory-map:** menu layout and menuItems for settings groups ([#70](https://github.com/springfield-ham-radio/ham-radio-api/issues/70)) ([7fe0f74](https://github.com/springfield-ham-radio/ham-radio-api/commit/7fe0f74cd34659055ed3e6fd42e2c21ad5d9584c))
+
 ## [18.15.1](https://github.com/springfield-ham-radio/ham-radio-api/compare/v18.15.0...v18.15.1) (2026-12-31)
 
 ### Bug Fixes
